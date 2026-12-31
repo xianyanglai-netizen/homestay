@@ -33,7 +33,7 @@ export function dueNow(bookings, today, now, { inTime, outTime, lead }, done = [
 /** unsupported 不支持 / default 还没问过 / granted 允许 / denied 被挡住 */
 export const notifyState = () => ('Notification' in globalThis ? Notification.permission : 'unsupported');
 export async function notify(title, body, hash, onOpen) {
-  const opt = { body, icon: 'icons/icon-192.png', tag: 'homestay-' + hash, data: { hash } };
+  const opt = { body, icon: 'icons/ts-192.png', tag: 'homestay-' + hash, data: { hash } };
   // 手机一定要通过 service worker；示例模式和还没装好时才直接弹
   const reg = await navigator.serviceWorker?.getRegistration?.().catch(() => null);
   if (reg?.active) return reg.showNotification(title, opt);
