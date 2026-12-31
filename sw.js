@@ -11,6 +11,9 @@ const FILES = [
 ];
 const PREFIX = 'homestay-', META = PREFIX + 'meta', KEY = new URL('./__current', self.registration.scope).href;
 const current = async () => { const r = await (await caches.open(META)).match(KEY); return r ? r.text() : null; };
+// 现在用的那一版记在内存里，不用每个文件都重新查一次（手机上查一次很慢）
+let live = null;
+const open = () => (live ||= current().then((name) => (name ? caches.open(name) : null)).then((c) => { if (!c) live = null; return c; }, (e) => { live = null; throw e; }));
 
 let running = null;
 const refresh = () => (running ||= doRefresh().finally(() => { running = null; }));
@@ -30,6 +33,7 @@ async function doRefresh() {
   const cache = await caches.open(name);
   await Promise.all(got.map((g) => cache.put(g.url, new Response(g.body, { headers: { 'content-type': g.type } }))));
   await (await caches.open(META)).put(KEY, new Response(name));
+  live = null;
   // 留着上一版，正在用旧画面的人还需要它
   for (const k of await caches.keys()) if (k.startsWith(PREFIX) && ![META, name, old].includes(k)) await caches.delete(k);
   return !!old;
@@ -55,10 +59,10 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin || !url.href.startsWith(self.registration.scope)) return;
   e.respondWith((async () => {
-    const name = await current();
-    if (name) {
+    const cache = await open();
+    if (cache) {
       const key = e.request.mode === 'navigate' ? self.registration.scope : url.origin + url.pathname;
-      const hit = await (await caches.open(name)).match(key);
+      const hit = await cache.match(key);
       if (hit) return hit;
     }
     return fetch(e.request);

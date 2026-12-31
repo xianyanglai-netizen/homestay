@@ -1,7 +1,7 @@
 // 房间列表：按住右边的把手拖动来换次序，手机和电脑都一样；键盘用上下键。
 import { html, useState, useRef, useEffect } from '../vendor/preact.js';
 import { Icon } from '../ui.js';
-import { sortRooms, move, nearest } from '../room-order.js';
+import { move, nearest } from '../room-order.js';
 import { RoomTag } from './today.js';
 
 const EDGE = 100; // 拖到画面上下边缘时自动往那边滚
@@ -9,18 +9,16 @@ const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 export function RoomList({ app }) {
   const { t, store } = app;
-  const [draft, setDraft] = useState(null), [say, setSay] = useState('');
+  const [say, setSay] = useState('');
   const board = useRef(), drag = useRef(null), focus = useRef(null);
-  const rooms = draft ? sortRooms(app.rooms(), draft) : app.rooms();
+  const rooms = app.rooms();
 
   useEffect(() => () => drag.current?.stop(), []);
   useEffect(() => { if (focus.current) { board.current?.querySelector(`[data-grip="${focus.current}"]`)?.focus(); focus.current = null; } });
 
-  const commit = async (ids, id) => {
-    setDraft(ids); // 画面先换好，再存
+  const commit = (ids, id) => {
+    app.orderRooms(ids);
     setSay(t('movedTo', { room: store.find(id)?.name, n: ids.indexOf(id) + 1 }));
-    try { await app.run(() => store.save([{ type: 'settings', id: 'settings-main', data: { roomOrder: ids } }])); } catch { /* 已经提醒没存成功 */ }
-    setDraft((d) => (d === ids ? null : d));
   };
 
   const start = (e, from) => {

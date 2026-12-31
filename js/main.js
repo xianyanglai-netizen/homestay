@@ -39,6 +39,7 @@ function App({ store, sync }) {
   const [route, setRoute] = useState(parseRoute), [prefs, setPrefs] = useState(() => ({ lang: ls.get('lang') || 'zh', size: ls.get('size') || 'large', calMode: ls.get('calMode') || 'month', ...Object.fromEntries(Object.entries(REMIND_DEFAULT).map(([k, v]) => [k, ls.get(k) || v])) }));
   const [today, setToday] = useState(localYmd), [toast, setToast] = useState(null), [sheet, setSheet] = useState(null), [question, setQuestion] = useState(null);
   const [lastBackup, setLastBackup] = useState(null), [installEvent, setInstall] = useState(null), [update, setUpdate] = useState(false);
+  const [order, setOrder] = useState(null), ordering = useRef({}); // 刚拖好、还在存的房间次序
   const main = useRef(), depth = useRef(0);
   useEnter(main, route);
 
@@ -94,7 +95,17 @@ function App({ store, sync }) {
     offline: { text: t('s_offline'), icon: 'cloud', cls: 'warn' }, error: { text: t('s_error'), icon: 'warn', cls: 'bad' } }[s.phase];
   const app = {
     store, sync, act, t, settings, times: homeTimes(settings), prefs, today, syncText, lastBackup, installEvent, demo, lang: prefs.lang, f: makeFmt(prefs.lang, 'RM'),
-    rooms: () => sortRooms(store.list('room'), settings.roomOrder),
+    rooms: () => sortRooms(store.list('room'), order || settings.roomOrder),
+    /** 换房间次序：全部画面马上跟着变，再到后面存。连续拖好几次只存最后的样子；存不进去就变回原来的 */
+    async orderRooms(ids) {
+      const s = ordering.current;
+      setOrder(ids); s.next = ids;
+      if (s.busy) return;
+      s.busy = true;
+      try {
+        while (s.next) { const roomOrder = s.next; s.next = null; await app.run(() => store.save([{ type: 'settings', id: 'settings-main', data: { roomOrder } }])); }
+      } catch { s.next = null; /* app.run 已经提醒没存成功 */ } finally { s.busy = false; setOrder(null); }
+    },
     setPref: (k, v) => { ls.set(k, v); setPrefs((p) => ({ ...p, [k]: v })); },
     go(to, replace) { const h = `#/${to}`; if (h === here()) return; if (trail) { if (replace) trail.pop(); else depth.current++; trail.push(h); dispatchEvent(new Event('hashchange')); } else if (replace) location.replace(h); else { depth.current++; location.hash = h; } },
     toast: (text, bad) => setToast({ text, bad }),
@@ -144,8 +155,13 @@ async function boot() {
   try {
     let db;
     if (demo) { const { demoDb } = await import('./demo.js'); db = demoDb(); } else db = quickDb(await openDb('homestay'));
-    let deviceId = await db.getMeta('deviceId');
-    if (!deviceId) await db.setMeta('deviceId', (deviceId = newId().slice(0, 8)));
+    // 设备编号另外记一份，打开时就不用排队等上一次的同步标记写完
+    let deviceId = !demo && ls.get('deviceId');
+    if (!deviceId) {
+      deviceId = await db.getMeta('deviceId');
+      if (!deviceId) await db.setMeta('deviceId', (deviceId = newId().slice(0, 8)));
+      if (!demo) ls.set('deviceId', deviceId);
+    }
     const store = await createStore(db, { deviceId, channelName: demo ? null : 'homestay' });
     if (!demo) store.dailySnapshot().catch(console.error);
     // 离开 app 前把还没写的同步标记写好
@@ -153,7 +169,9 @@ async function boot() {
     const sync = createSync(store, demo ? null : createCloud(config));
     root.textContent = '';
     render(html`<${App} store=${store} sync=${sync} />`, root);
-    sync.start();
+    // 云端程序比较大，先让画面出来、可以按了，再去载入
+    const later = globalThis.requestIdleCallback || ((f) => setTimeout(f, 300));
+    later(() => sync.start(), { timeout: 1500 });
     if (demo) return;
     navigator.storage?.persist?.().catch(() => {}); // 请系统不要自动清掉我们的资料
     if ('serviceWorker' in navigator) {

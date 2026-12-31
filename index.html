@@ -15,6 +15,37 @@
 <link rel="icon" href="icons/ts-192.png">
 <link rel="apple-touch-icon" href="icons/ts-apple-180.png">
 <link rel="stylesheet" href="css/app.css">
+<!-- 一次过载入全部程序，不用一层一层等。新增 js 文件时要加进来（tests/preload.test.js 会检查） -->
+<link rel="modulepreload" href="js/vendor/preact.js">
+<link rel="modulepreload" href="config.js">
+<link rel="modulepreload" href="js/db.js">
+<link rel="modulepreload" href="js/quick-db.js">
+<link rel="modulepreload" href="js/room-order.js">
+<link rel="modulepreload" href="js/store.js">
+<link rel="modulepreload" href="js/logic.js">
+<link rel="modulepreload" href="js/sync.js">
+<link rel="modulepreload" href="js/cloud.js">
+<link rel="modulepreload" href="js/actions.js">
+<link rel="modulepreload" href="js/i18n.js">
+<link rel="modulepreload" href="js/ui.js">
+<link rel="modulepreload" href="js/views/today.js">
+<link rel="modulepreload" href="js/icons.js">
+<link rel="modulepreload" href="js/home-stats.js">
+<link rel="modulepreload" href="js/views/booking.js">
+<link rel="modulepreload" href="js/views/money.js">
+<link rel="modulepreload" href="js/motion.js">
+<link rel="modulepreload" href="js/cats.js">
+<link rel="modulepreload" href="js/views/remind.js">
+<link rel="modulepreload" href="js/reminders.js">
+<link rel="modulepreload" href="js/views/rooms.js">
+<link rel="modulepreload" href="js/views/room-list.js">
+<link rel="modulepreload" href="js/views/calendar.js">
+<link rel="modulepreload" href="js/calendar.js">
+<link rel="modulepreload" href="js/views/guests.js">
+<link rel="modulepreload" href="js/views/settings.js">
+<link rel="modulepreload" href="js/views/import.js">
+<link rel="modulepreload" href="js/excel.js">
+<link rel="modulepreload" href="js/import.js">
 <script>try{document.documentElement.dataset.size=localStorage.getItem('homestay-size')||'large'}catch(e){}</script>
 <script type="module" src="js/main.js"></script>
 </head>
