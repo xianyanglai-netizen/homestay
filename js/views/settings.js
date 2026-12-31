@@ -61,9 +61,9 @@ export function Cloud({ app }) {
   return html`<div class=${`status ${s.phase === 'ok' ? 'vacant' : s.phase === 'error' ? 'bad' : ''}`}><${Icon} n=${s.phase === 'error' ? 'warn' : 'cloud'} s="34" /><b>${syncText.text}</b></div>
     ${s.phase === 'error' && html`<p class="note danger"><${Icon} n="warn" /><span>${t(/permission/.test(code) ? 'e_perm' : /not-found|failed-precondition/.test(code) ? 'e_nodb' : /exhausted/.test(code) ? 'e_quota' : 'e_sync', { c: code })}</span></p>`}
     <dl class="facts"><div><dt>${t('account')}</dt><dd>${s.email}</dd></div><div><dt>${t('waitingUp')}</dt><dd>${t('nItems', { n: s.pending })}</dd></div><div><dt>${t('lastSync')}</dt><dd>${s.lastSync ? f.time(s.lastSync) : '—'}</dd></div></dl>
-    <${Btn} kind="main" wide onClick=${() => sync.syncNow()}>${t('syncNow')}<//>
+    <div class="btnrow"><${Btn} kind="main" wide onClick=${() => sync.syncNow()}>${t('syncNow')}<//>
     <${Btn} wide onClick=${async () => { if (await ask({ title: t('fullCheck'), text: t('fullCheckText'), yes: t('start') })) await sync.fullCheck(); }}>${t('fullCheck')}<//>
-    <${Btn} wide onClick=${async () => { if (await ask({ title: t('signOutQ'), text: s.pending ? t('signOutPending', { n: s.pending }) : t('signOutText'), yes: t('signOut') })) await sync.signOut(); }}>${t('signOut')}<//>`;
+    <${Btn} wide onClick=${async () => { if (await ask({ title: t('signOutQ'), text: s.pending ? t('signOutPending', { n: s.pending }) : t('signOutText'), yes: t('signOut') })) await sync.signOut(); }}>${t('signOut')}<//></div>`;
 }
 
 export function Backup({ app }) {

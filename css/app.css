@@ -47,6 +47,7 @@ nav button.on { color:var(--brand-ink); font-weight:700; background:var(--panel)
 /* ── 按钮与输入 ── */
 .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:54px; padding:8px 18px; border:2px solid var(--line); border-radius:var(--r); background:var(--card); color:var(--ink); font-weight:600; text-decoration:none; text-align:center; cursor:pointer; line-height:1.25; }
 .btn.main { background:var(--brand); border-color:var(--brand); color:var(--on-brand); } .btn.danger { color:var(--bad); border-color:var(--bad); } .btn.wide { width:100%; } .btn:disabled { opacity:.55; cursor:default; } .btn:active:not(:disabled) { transform:translateY(1px); }
+/* 几个按钮平均排满一行，放不下就上下排 */ .btnrow { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr)); gap:12px; }
 .two { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,8.2rem),1fr)); gap:12px; align-items:start; } .two > .btn { height:100%; padding-inline:8px; } .row { display:flex; flex-wrap:wrap; gap:10px; margin-top:8px; }
 .link { border:0; background:none; padding:6px 0; min-height:48px; color:var(--brand-ink); font-weight:600; text-decoration:underline; text-underline-offset:4px; text-align:left; }
 .field { display:grid; gap:6px; min-width:0; } .field label,.lbl { font-weight:600; } .hint { font-size:.88rem; color:var(--ink2); } .err { color:var(--bad); font-weight:600; font-size:.92rem; }
@@ -106,6 +107,7 @@ input[type=date],input[type=time] { padding-inline:10px; } input:focus,textarea:
 /* 很宽的画面：首页排三栏 */
 @media (min-width:1500px) {
   main:has(> .cols) { grid-template-columns:repeat(3,minmax(0,1fr)); } main:has(> .cols) > section { grid-column:auto; } main:has(> .cols) > .roomsnow { grid-column:1/-1; }
+  main > .facts:has(> :nth-child(3):last-child) { grid-template-columns:repeat(3,minmax(0,1fr)); } main > .facts:has(> :nth-child(3):last-child) > div { border-bottom:0; }
   main:has(> .cols) :is(.cols,.col) { display:contents; } .cday { min-height:80px; }
 }
 
