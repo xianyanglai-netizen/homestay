@@ -7,12 +7,12 @@
 //  保护数据的是登录密码和 firestore.rules。
 // ─────────────────────────────────────────────────────────────
 const firebaseConfig = {
-  apiKey: "",
-  authDomain: "",
-  projectId: "",
-  storageBucket: "",
-  messagingSenderId: "",
-  appId: ""
+  apiKey: "AIzaSyBCr97LaSl_Pfu4t0QhgZIdHyl_zRL6NRs",
+  authDomain: "homestay-9a230.firebaseapp.com",
+  projectId: "homestay-9a230",
+  storageBucket: "homestay-9a230.firebasestorage.app",
+  messagingSenderId: "355347516862",
+  appId: "1:355347516862:web:23346f6cc0118267ebfdef"
 };
 
 export default firebaseConfig;
