@@ -32,13 +32,13 @@
 
 1. 到 <https://console.firebase.google.com> 建立一个项目，Google Analytics 可以关掉。
 2. **Authentication** → Get started → Sign-in method → 打开 **Email/Password**。
-3. **Authentication → Users → Add user**：填一个全家共用的电邮和一个长一点的密码。
+3. **Authentication → Users → Add user**：每位家人建一个账号（自己的电邮和一个长一点的密码）。
 4. **Authentication → Settings → User actions**：取消 **Enable create (sign-up)**，这样外人不能自己注册账号。
 5. **Firestore Database → Create database**：地点选 `asia-southeast1 (Singapore)`，选 **production mode**。
-6. **Firestore → Rules**：删掉原本的内容，贴上本项目 `firestore.rules` 的全部内容，按 **Publish**。
+6. **Firestore → Rules**：删掉原本的内容，贴上本项目 `firestore.rules` 的全部内容，按 **Publish**。然后到 **Firestore → Data → Start collection**，名称填 `members`；每位家人建一个文件，**Document ID 填电邮（全部小写）**，加一个栏位 `name` 填名字。名单里没有的账号进不来；要停掉某人，删掉对方那个文件，再到 Authentication 停用账号。
 7. **Project settings（齿轮）→ Your apps → `</>`**：随便取个名字，会得到一段 `const firebaseConfig = {...};`。
 8. 在 GitHub 打开 `config.js`，按铅笔图标，用那段内容盖掉原本的 `const firebaseConfig = {...};`，保留最后一行 `export default firebaseConfig;`，然后 Commit。
-9. 等一两分钟，打开 app → **设置 → 云端同步** → 登录。看到「已同步到云端」就成功了。
+9. 等一两分钟，打开 app → **设置 → 云端同步** → 登录。各人用自己的账号。看到「已同步到云端」就成功了。
 
 > 建议先用两台设备各记一笔测试账，确认互相看得到，再开始记真正的资料。
 

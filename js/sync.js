@@ -87,7 +87,11 @@ export function createSync(store, cloud, { online = () => navigator.onLine !== f
         await cloud.start(async (u) => {
           if (!u) { user = null; stopListen?.(); stopListen = null; listening = false; timers.clearTimeout(timer); return set({ phase: 'signedOut', email: null }); }
           // 一台设备只能属于一个账号，避免两家的资料混在一起
-          const owner = await store.db.getMeta('owner');
+          let owner = await store.db.getMeta('owner');
+          // 以前这台设备用自己账号那一份同步过：改成全家共用的那一份，本机的资料全部重新上传
+          if (owner && owner !== u.uid && owner === u.account) {
+            await store.db.setMeta('cursor', null); await store.markAllDirty(); await store.db.setMeta('owner', u.uid); owner = u.uid;
+          }
           if (owner && owner !== u.uid) { await cloud.signOut(); return set({ phase: 'signedOut', error: 'otherAccount' }); }
           if (!owner) await store.db.setMeta('owner', u.uid);
           user = u;

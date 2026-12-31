@@ -1,10 +1,14 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // 每个登录账号只能看到、改动自己的那一份数据。
-    match /homes/{uid}/records/{recordId} {
-      function isOwner() {
-        return request.auth != null && request.auth.uid == uid;
+    // 全家共用一份数据，每人用自己的账号登录。
+    // 只有 members 名单里的电邮能进来：在 Firebase 后台建 members 这个集合，
+    // 每位家人一个文件，文件 ID 就是他们的电邮（全部小写）。删掉文件就进不来了。
+    // 名单只能在后台改，app 读不到也改不了。
+    match /homes/main/records/{recordId} {
+      function isMember() {
+        return request.auth != null && request.auth.token.email != null
+          && exists(/databases/$(database)/documents/members/$(request.auth.token.email.lower()));
       }
       function isValid() {
         let d = request.resource.data;
@@ -15,10 +19,10 @@ service cloud.firestore {
           && d.deleted is bool
           && d.syncedAt == request.time;
       }
-      allow read: if isOwner();
-      allow create: if isOwner() && isValid();
+      allow read: if isMember();
+      allow create: if isMember() && isValid();
       // 旧的改动不能盖掉新的改动
-      allow update: if isOwner() && isValid()
+      allow update: if isMember() && isValid()
         && request.resource.data.updatedAt >= resource.data.updatedAt;
       // 永远不能真正删除；app 里的「删除」只是移到回收站
       allow delete: if false;

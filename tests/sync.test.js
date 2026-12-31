@@ -3,6 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createStore } from '../js/store.js';
 import { createSync } from '../js/sync.js';
+import { HOME, asMember } from '../js/cloud.js';
+import { readFileSync } from 'node:fs';
 import { memoryDb } from '../js/demo.js';
 import { actions } from '../js/actions.js';
 import { TEXT } from '../js/i18n.js';
@@ -137,3 +139,23 @@ test('退房：提早走会空出日子，房间变待打扫，尾款一起记',
   await st.restore(st.trash()[0].delBatch); assert.equal(act.paid({ id: bid }), 500);
 });
 test('中英文每一句都有', () => { for (const [k, v] of Object.entries(TEXT)) assert.ok(v.length === 2 && v[0] && v[1], k); });
+
+test('不同的账号进同一份账；安全规则用的是同一个位置', () => {
+  const a = asMember({ uid: 'u1', email: 'a@x' }), b = asMember({ uid: 'u2', email: 'b@x' });
+  assert.equal(a.uid, b.uid); assert.equal(a.uid, HOME); assert.equal(b.account, 'u2'); assert.equal(asMember(null), null);
+  assert.ok(readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8').includes(`match /homes/${HOME}/records/`));
+});
+test('换账号登录同一台设备可以；以前用自己账号同步过的设备，资料会搬到共用的那一份', async () => {
+  const server = new FakeServer(), db = memoryDb();
+  await db.setMeta('owner', 'u1'); await db.setMeta('cursor', 9999);
+  const store = await createStore(db, { deviceId: 'a' });
+  await store.save([{ type: 'guest', data: { name: '甲' } }]); await store.markClean(store.dirty());
+  let onUser;
+  const cloud = { ...fakeCloud(server, { on: true }), async start(cb) { onUser = cb; }, async signOut() { onUser(null); } };
+  const sync = createSync(store, cloud, { online: () => true });
+  await sync.start();
+  await onUser(asMember({ uid: 'u1', email: 'a@x' })); await tick(60);
+  assert.equal(await db.getMeta('owner'), HOME); assert.equal(server.docs.size, 1); assert.equal(sync.state.pending, 0);
+  await onUser(null); await onUser(asMember({ uid: 'u2', email: 'b@x' })); await tick(30);
+  assert.equal(sync.state.error, null); assert.equal(sync.state.email, 'b@x');
+});

@@ -1,10 +1,14 @@
 // 和 Firebase 说话的唯一地方。以后想换别的云端，只改这个文件。
 const OVERLAP = 600; // 每次多往回读 10 分钟，避免漏掉刚好同时写入的资料
+// 全家每人一个账号，读写同一份资料。谁能进来由 firestore.rules 和 Firebase 里的 members 名单决定
+export const HOME = 'main';
+/** 对同步引擎来说，uid 是「这台设备放的是哪一份账」，account 才是登录的那个人 */
+export const asMember = (u) => u && { uid: HOME, account: u.uid, email: u.email };
 
 export function createCloud(config) {
   if (!config?.apiKey || !config?.projectId) return null;
   let fb, auth, fs;
-  const col = (uid) => fb.collection(fs, 'homes', uid, 'records');
+  const col = (home) => fb.collection(fs, 'homes', home, 'records');
   const fromDoc = (id, d) => ({
     id, type: d.type, data: d.data, updatedAt: d.updatedAt, createdAt: d.createdAt, by: d.by,
     deleted: d.deleted, ...(d.delBatch ? { delBatch: d.delBatch } : {}),
@@ -15,7 +19,7 @@ export function createCloud(config) {
       const app = fb.initializeApp(config);
       auth = fb.initializeAuth(app, { persistence: [fb.indexedDBLocalPersistence, fb.browserLocalPersistence] });
       fs = fb.initializeFirestore(app, { localCache: fb.memoryLocalCache(), ignoreUndefinedProperties: true });
-      fb.onAuthStateChanged(auth, onUser);
+      fb.onAuthStateChanged(auth, (u) => onUser(asMember(u)));
     },
     signIn: (email, password) => fb.signInWithEmailAndPassword(auth, email, password),
     signOut: () => fb.signOut(auth),
