@@ -1,5 +1,5 @@
 import { html, useState, useMemo } from '../vendor/preact.js';
-import { Icon, Btn, Text, Money, Seg, Stepper, DateInput, Empty, Sheet, parseMoney, moneyInput, addDays, diffDays } from '../ui.js';
+import { Icon, BOOKING_ICON, Btn, Text, Money, Seg, Stepper, DateInput, Empty, Sheet, parseMoney, moneyInput, addDays, diffDays } from '../ui.js';
 import { quote, clashOf, paidOf, dueOf, DEFAULT_WEEKEND, isYmd } from '../logic.js';
 
 const DRAFT = 'homestay-draft';
@@ -20,19 +20,19 @@ export function BookingForm({ app, id, query }) {
   const blank = () => {
     const date = isYmd(query?.get('date')) ? query.get('date') : today;
     const g = query?.get('guest') && store.find(query.get('guest'));
-    return { checkIn: date, nights: 1, roomId: query?.get('room') || '', guestId: g?.id || '', name: '', phone: '', mode: g?.friend ? 'friend' : 'normal', per: '', total: '', deposit: '', note: '' };
+    return { checkIn: date, nights: 1, roomId: query?.get('room') || '', guestId: g?.id || '', name: '', phone: '', mode: g?.friend ? 'friend' : 'normal', per: '', total: '', note: '' };
   };
   const draft = useMemo(() => (id || query?.toString() ? null : readDraft()), []);
   const [restored, setRestored] = useState(!!draft);
   const [v, setV] = useState(() => (old
     ? { checkIn: old.checkIn, nights: diffDays(old.checkIn, old.checkOut), roomId: old.roomId, guestId: old.guestId, name: '', phone: '', mode: old.mode,
-        per: moneyInput(Math.round(old.total / diffDays(old.checkIn, old.checkOut))), total: moneyInput(old.total), deposit: '', note: old.note || '' }
+        per: moneyInput(Math.round(old.total / diffDays(old.checkIn, old.checkOut))), total: moneyInput(old.total), note: old.note || '' }
     : draft || blank()));
   const [err, setErr] = useState({});
   // 填到一半来电话、app 被关掉也不会白填
   const up = (patch) => {
     setErr({});
-    setV((o) => { const n = { ...o, ...patch }; if (!id && (n.name || n.guestId || n.deposit || n.note)) writeDraft(n); return n; });
+    setV((o) => { const n = { ...o, ...patch }; if (!id && (n.name || n.guestId || n.note)) writeDraft(n); return n; });
   };
 
   const checkOut = addDays(v.checkIn, v.nights);
@@ -53,16 +53,14 @@ export function BookingForm({ app, id, query }) {
   const pickGuest = (g) => up({ guestId: g.id, name: '', phone: '', ...(g.friend && v.mode === 'normal' ? { mode: 'friend' } : {}) });
 
   const save = async () => {
-    const e = {}, dep = parseMoney(v.deposit);
+    const e = {};
     if (!room) e.room = t('needRoom'); else if (clash(room.id)) e.room = t('roomTaken');
     if (!guest && !v.name.trim()) e.name = t('needGuest');
     if (total == null || Number.isNaN(total)) e.total = t('badMoney');
-    if (Number.isNaN(dep)) e.deposit = t('badMoney');
-    else if (dep > total) e.deposit = t('depositTooBig');
     setErr(e);
     if (Object.keys(e).length) { setTimeout(() => document.querySelector('.err')?.scrollIntoView({ block: 'center', behavior: 'smooth' })); return; }
     const nights = v.mode === 'custom' ? [] : q.nights;
-    const bid = await app.run(() => act.saveBooking({ id, roomId: room.id, guest: guest || { name: v.name, phone: v.phone }, checkIn: v.checkIn, checkOut, mode: v.mode, nights, total, note: v.note, deposit: dep || 0, today }), t('bookingSaved'));
+    const bid = await app.run(() => act.saveBooking({ id, roomId: room.id, guest: guest || { name: v.name, phone: v.phone }, checkIn: v.checkIn, checkOut, mode: v.mode, nights, total, note: v.note, deposit: 0, today }), t('bookingSaved'));
     if (!id) writeDraft(null);
     go(`booking/${bid}`, true);
   };
@@ -80,7 +78,7 @@ export function BookingForm({ app, id, query }) {
       <div class="pick" role="radiogroup" aria-label=${t('q_room')}>${rooms.map((r) => {
         const c = clash(r.id), p = quote(r, v.checkIn, checkOut, { ...opts, mode: v.mode === 'custom' ? 'normal' : v.mode });
         return html`<button type="button" role="radio" key=${r.id} aria-checked=${String(v.roomId === r.id)} disabled=${!!c} onClick=${() => up({ roomId: r.id })}>
-          <b>${r.name}</b><span>${t('size_' + r.size)}</span><span>${c ? t('takenBy', { name: store.find(c.guestId)?.name || '' }) : r.state === 'repair' ? t('st_repair') : f.money(p.total)}</span></button>`;
+          <b>${r.name}</b><span>${t('size_' + r.size)}</span><span>${c ? t('takenBy', { name: store.find(c.guestId)?.name || '' }) : r.state === 'repair' ? html`<${Icon} n="wrench" s="18" />${t('st_repair')}` : f.money(p.total)}</span></button>`;
       })}</div>${err.room && html`<p class="err" role="alert">${err.room}</p>`}</section>
 
     <section><h2>${t('q_guest')}</h2>
@@ -95,7 +93,6 @@ export function BookingForm({ app, id, query }) {
           <${Money} cur=${f.cur} label=${t('perNight')} value=${v.per} onInput=${(x) => { const m = parseMoney(x); up({ per: x, ...(m >= 0 && m !== null ? { total: moneyInput(m * v.nights) } : {}) }); }} />
           <${Money} cur=${f.cur} label=${t('totalFor', { n: v.nights })} value=${v.total} error=${err.total} onInput=${(x) => { const m = parseMoney(x); up({ total: x, ...(m >= 0 && m !== null ? { per: moneyInput(Math.round(m / v.nights)) } : {}) }); }} /></div>`
         : q ? html`<${Nights} app=${app} nights=${q.nights} />${v.mode === 'friend' && room.priceFriend == null && html`<p class="hint">${t('noFriendPrice')}</p>`}` : html`<p class="hint">${t('pickRoomFirst')}</p>`}
-      ${!id && html`<${Money} cur=${f.cur} label=${t('paidNow')} hint=${t('paidNowHint')} value=${v.deposit} onInput=${(x) => up({ deposit: x })} error=${err.deposit} />`}
       <${Text} label=${t('noteOpt')} multiline value=${v.note} onInput=${(x) => up({ note: x })} /></section>
 
     <div class="savebar"><span><small>${t('total')}</small><b>${total >= 0 && total != null ? f.money(total) : '—'}</b></span><${Btn} kind="main" icon="check" onClick=${save}>${t('saveBooking')}<//></div></div>`;
@@ -142,12 +139,12 @@ export function BookingPage({ app, id }) {
     open((close) => html`<${CancelSheet} app=${app} b=${b} paid=${paid} close=${close} />`);
   };
   const del = async () => { if (await ask({ title: t('delBookingQ'), text: t('delBookingText', { n: pays.length }), yes: t('del'), danger: true })) { await app.run(() => act.removeBooking(b), t('deleted')); go('rooms/orders', true); } };
-  return html`<div class=${`status b-${b.status}`}><${Icon} n=${{ booked: "book", staying: "bed", done: "check", cancelled: "close" }[b.status]} s="34" /><b>${t("bs_" + b.status)}</b></div>
+  return html`<div class=${`status b-${b.status}`}><${Icon} n=${BOOKING_ICON[b.status]} s="34" /><b>${t("bs_" + b.status)}</b></div>
     <dl class="facts">
       <div><dt>${t('guest')}</dt><dd><button class="link" onClick=${() => go(`guest/${b.guestId}`)}>${guest?.name}</button></dd></div>
       <div><dt>${t('room')}</dt><dd>${room?.name}（${t('size_' + room?.size)}）</dd></div>
-      <div><dt>${t('checkInDay')}</dt><dd>${f.dayWk(b.checkIn)}</dd></div>
-      <div><dt>${t('checkOutDay')}</dt><dd>${f.dayWk(b.checkOut)}（${t('nNights', { n: diffDays(b.checkIn, b.checkOut) })}）</dd></div>
+      <div><dt>${t('checkInDay')}</dt><dd>${f.dayWk(b.checkIn)} ${f.clock(app.times.inTime)}</dd></div>
+      <div><dt>${t('checkOutDay')}</dt><dd>${f.dayWk(b.checkOut)} ${f.clock(app.times.outTime)}（${t('nNights', { n: diffDays(b.checkIn, b.checkOut) })}）</dd></div>
       ${b.note && html`<div><dt>${t('note')}</dt><dd>${b.note}</dd></div>`}</dl>
     <div class="actions">
       ${b.status === 'booked' && b.checkIn <= today && html`<${Btn} kind="main" wide icon="key" onClick=${() => app.run(() => act.checkIn(b), t('checkedIn'))}>${t('checkIn')}<//>`}

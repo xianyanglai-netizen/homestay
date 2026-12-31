@@ -30,8 +30,8 @@ export function demoDb(today = localYmd()) {
   rooms.forEach((r, i) => { let d = addDays(today, -170 + i); while (d < addDays(today, -5)) { const k = 1 + Math.floor(rnd() * 3); book(r, pick(guests), d, k, 'done', 1); d = addDays(d, k + 1 + Math.floor(rnd() * 6)); } });
   book(rooms[0], guests[1], addDays(today, -2), 2, 'staying', 0.5);
   book(rooms[2], guests[4], addDays(today, -2), 2, 'done', 1);
-  book(rooms[3], guests[3], today, 2, 'booked', 0.5);
-  book(rooms[1], guests[7], addDays(today, 2), 3, 'booked', 0.3);
+  book(rooms[3], guests[3], today, 2, 'booked', 0);
+  book(rooms[1], guests[7], addDays(today, 2), 3, 'booked', 0);
   book(rooms[0], guests[0], addDays(today, 3), 2, 'booked', 0);
   for (let i = -5; i <= 0; i++) { const ym = addMonths(today.slice(0, 7), i), day = (d) => { const x = `${ym}-${String(Math.min(d, daysInMonth(ym))).padStart(2, '0')}`; return x > today ? today : x; };
     for (const [cat, amt, d, note] of [['utilities', 320 + rnd() * 90, 8, '水费和电费'], ['internet', 129, 5, ''], ['cleaning', 180 + rnd() * 120, 20, '床单送洗'], ['supplies', 60 + rnd() * 90, 14, '牙刷、毛巾']]) add('entry', { kind: 'out', cat, amount: Math.round(amt) * 100, date: day(d), note });

@@ -20,6 +20,17 @@ const P = {
   trash: 'M4.500 7h15M9 7V4.500h6V7M6.500 7l1 13h9l1-13M10 11v5M14 11v5',
   search: 'M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13ZM15.500 15.500 20.500 20.500',
   edit: 'M4 20l1-4.500L16 4.500l3.500 3.500L8.500 19 4 20Z', device: 'M7 2.500h10v19H7zM10.500 18.500h3',
+  cal: 'M4 5.500h16v15H4zM4 10h16M8.500 3v4M15.500 3v4', list: 'M9 6.500h11M9 12h11M9 17.500h11M4.500 6.500h.01M4.500 12h.01M4.500 17.500h.01',
+  bell: 'M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 1.500h-15L6 16.500ZM10 20.500h4M12 5V3.500',
+  enter: 'M13 4h6v16h-6M4 12h10M10 8l4 4-4 4', leave: 'M11 4H5v16h6M10 12h10M16 8l4 4-4 4',
+  bolt: 'M13 3 5.500 13.500H11L10 21l8.500-11H13V3Z', basket: 'M4 9.500h16L18.500 20h-13L4 9.500ZM8.500 9.500 11 4M15.500 9.500 13 4M9.500 13v4M14.500 13v4',
+  wifi: 'M3 9.500a13 13 0 0 1 18 0M6.200 13a8.500 8.500 0 0 1 11.600 0M9.300 16.300a4 4 0 0 1 5.400 0M12 19.500h.01',
+  sofa: 'M5 11V7.500A2.500 2.500 0 0 1 7.500 5h9A2.500 2.500 0 0 1 19 7.500V11M3 12.500a2 2 0 0 1 4 0V15h10v-2.500a2 2 0 0 1 4 0V18H3v-5.500ZM5.500 18v2M18.500 18v2',
+  person: 'M12 11.500a3.700 3.700 0 1 0 0-7.400 3.700 3.700 0 0 0 0 7.400ZM5 20.500c.5-4 3.200-6 7-6s6.500 2 7 6',
+  megaphone: 'M4 10v4h3l8 4.500v-13L7 10H4ZM18.500 9.500a4 4 0 0 1 0 5M7.500 14.500 9 20h2.500l-1.200-4', shield: 'M12 3.500 5 6v5.500c0 4.300 2.800 7.500 7 9 4.200-1.500 7-4.700 7-9V6l-7-2.500ZM9 12l2.200 2.200 4-4.200',
+  dots: 'M5 12a.8.8 0 1 0 1.600 0A.8.8 0 0 0 5 12ZM11.200 12a.8.8 0 1 0 1.600 0 .8.8 0 0 0-1.600 0ZM17.400 12a.8.8 0 1 0 1.600 0 .8.8 0 0 0-1.600 0Z',
+  receipt: 'M6 3.500h12v17l-2-1.500-2 1.500-2-1.500-2 1.500-2-1.500-2 1.500v-17ZM9 8h6M9 12h6', coin: 'M12 20.500a8.500 8.500 0 1 0 0-17 8.500 8.500 0 0 0 0 17ZM9 12h6M12 9v6',
+  tag: 'M4 4.500h7.500L20 13l-7 7-9-8.500v-7ZM8 8.500h.01',
 };
 export const Icon = ({ n, s = 26 }) => html`<svg class="icon" width=${s} height=${s} viewBox="0 0 24 24" fill="none"
   stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d=${P[n]} /></svg>`;
@@ -63,7 +74,7 @@ export const DateInput = ({ label, hint, error, value, onInput, ...p }) => html`
   ${(id) => html`<input id=${id} type="date" ...${p} value=${value} onChange=${(e) => e.target.value && onInput(e.target.value)} />`}<//>`;
 
 export const Seg = ({ label, value, options, onChange }) => html`<div class="seg" role="radiogroup" aria-label=${label}>
-  ${options.map(([v, text]) => html`<button type="button" role="radio" aria-checked=${String(v === value)} onClick=${() => onChange(v)}>${text}</button>`)}</div>`;
+  ${options.map(([v, text, icon, cls]) => html`<button type="button" role="radio" class=${cls} aria-checked=${String(v === value)} onClick=${() => onChange(v)}>${icon && html`<${Icon} n=${icon} s="22" />`}${text}</button>`)}</div>`;
 
 export const Stepper = ({ label, value, min = 1, max = 60, onChange, show, t }) => html`<div class="field"><span class="lbl">${label}</span>
   <div class="stepper"><button type="button" aria-label=${t('less')} disabled=${value <= min} onClick=${() => onChange(value - 1)}><${Icon} n="minus" /></button>
@@ -81,6 +92,8 @@ export function Sheet({ title, onClose, children, closeText }) {
 
 export const Empty = ({ icon, title, children }) => html`<div class="empty"><${Icon} n=${icon} s="44" /><p class="big">${title}</p>${children}</div>`;
 
+export const BOOKING_ICON = { booked: 'book', staying: 'bed', done: 'check', cancelled: 'close' };
+
 // ── 显示格式 ──
 export const makeFmt = (lang, cur) => {
   const wk = lang === 'zh' ? ['日', '一', '二', '三', '四', '五', '六'] : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -90,11 +103,14 @@ export const makeFmt = (lang, cur) => {
     cur, wk,
     money: (sen) => formatMoney(sen, cur),
     money2: (sen) => formatMoney(sen, cur, true),
+    wkDay: (s) => (lang === 'zh' ? '周' : '') + wk[weekday(s)],
     day: (s) => { const [, m, d] = p(s); return lang === 'zh' ? `${m}月${d}日` : `${d} ${mon[m - 1]}`; },
     dayWk: (s) => { const [, m, d] = p(s); const w = wk[weekday(s)]; return lang === 'zh' ? `${m}月${d}日 星期${w}` : `${w}, ${d} ${mon[m - 1]}`; },
     full: (s) => { const [y, m, d] = p(s); return lang === 'zh' ? `${y}年${m}月${d}日` : `${d} ${mon[m - 1]} ${y}`; },
     month: (s) => { const [y, m] = p(s); return lang === 'zh' ? `${y}年${m}月` : `${mon[m - 1]} ${y}`; },
     monthShort: (s) => { const m = p(s)[1]; return lang === 'zh' ? `${m}月` : mon[m - 1]; },
+    /** '15:00' → 下午3:00 / 3:00 pm */
+    clock: (hm) => { const [h, m] = hm.split(':').map(Number), x = `${h % 12 || 12}:${String(m).padStart(2, '0')}`; return lang === 'zh' ? `${h < 12 ? '上午' : h === 12 ? '中午' : '下午'}${x}` : `${x} ${h < 12 ? 'am' : 'pm'}`; },
     time: (ms) => new Date(ms).toLocaleString(lang === 'zh' ? 'zh-CN' : 'en-GB', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
   };
 };

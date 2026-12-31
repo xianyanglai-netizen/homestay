@@ -1,21 +1,23 @@
 import { html, useState } from '../vendor/preact.js';
 import { Icon, Btn, Text, Money as MoneyInput, Seg, DateInput, Empty, Sheet, parseMoney, moneyInput, saveFile } from '../ui.js';
 import { summarize, trend, occupancy, addMonths, COST_CATS, TAX_CAT, toCsv, dueOf } from '../logic.js';
+import { useTurn } from '../motion.js';
+import { catName, catIcon, customCats, makeCat } from '../cats.js';
 
-export function MoneyPage({ app, tab = 'overview' }) {
+export function MoneyPage({ app, tab = 'overview', start }) {
   const { t, go, open } = app;
-  const [ym, setYm] = useState(app.today.slice(0, 7));
+  const [ym, setYm] = useState(/^\d{4}-\d{2}$/.test(start || '') ? start : app.today.slice(0, 7));
   const add = (kind) => open((close) => html`<${EntrySheet} app=${app} kind=${kind} close=${close} />`);
   return html`<${Seg} label=${t('tab_money')} value=${tab} onChange=${(v) => go(v === 'overview' ? 'money' : `money/${v}`, true)}
       options=${[['overview', t('overview')], ['entries', t('entries')], ['report', t('report')], ['tax', t('tax')]]} />
     ${(tab === 'overview' || tab === 'entries') && html`<div class="two noprint"><${Btn} kind="main" icon="minus" onClick=${() => add('out')}>${t('addCost')}<//><${Btn} icon="plus" onClick=${() => add('in')}>${t('addIncome')}<//></div>
       <${MonthPager} app=${app} ym=${ym} set=${setYm} />`}
     ${tab === 'overview' && html`<${Overview} app=${app} ym=${ym} setYm=${setYm} />`}
-    ${tab === 'entries' && html`<${Entries} app=${app} ym=${ym} />`}
+    ${tab === 'entries' && html`<${Entries} app=${app} ym=${ym} /><${Btn} icon="file" onClick=${() => go('money/import')}>${t('import')}<//>`}
     ${tab === 'report' && html`<${Report} app=${app} ym=${ym} setYm=${setYm} />`}
     ${tab === 'tax' && html`<${Tax} app=${app} />`}`;
 }
-const MonthPager = ({ app: { t, f, today }, ym, set }) => html`<div class="monthpager noprint"><button aria-label=${t('prevMonth')} onClick=${() => set(addMonths(ym, -1))}><${Icon} n="back" /></button>
+const MonthPager = ({ app: { t, f, today }, ym, set }) => html`<div class="monthpager noprint" ref=${useTurn(ym)}><button aria-label=${t('prevMonth')} onClick=${() => set(addMonths(ym, -1))}><${Icon} n="back" /></button>
   <b aria-live="polite">${f.month(ym)}</b><button aria-label=${t('nextMonth')} disabled=${ym >= today.slice(0, 7)} onClick=${() => set(addMonths(ym, 1))}><${Icon} n="next" /></button></div>`;
 
 function Overview({ app, ym, setYm }) {
@@ -25,13 +27,13 @@ function Overview({ app, ym, setYm }) {
   const owed = bookings.filter((b) => b.status !== 'booked').reduce((s, b) => s + Math.max(0, dueOf(b, entries)), 0);
   const cats = Object.entries(m.byCat).sort((a, b) => b[1] - a[1]), byRoom = Object.entries(m.byRoom).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
   const diff = m.profit - prev.profit;
-  return html`<div class="result ${m.profit < 0 ? 'neg' : 'pos'}"><small>${m.profit < 0 ? t('lossMonth') : t('profitMonth')}</small><b>${f.money(Math.abs(m.profit))}</b>
+  return html`<section><div class="result ${m.profit < 0 ? 'neg' : 'pos'}"><small>${m.profit < 0 ? t('lossMonth') : t('profitMonth')}</small><b>${f.money(Math.abs(m.profit))}</b>
       ${prev.count > 0 && html`<span>${diff === 0 ? t('sameAsLast') : t(diff > 0 ? 'betterThanLast' : 'worseThanLast', { m: f.money(Math.abs(diff)) })}</span>`}</div>
-    <div class="sums flat"><span><small>${t('income')}</small><b>${f.money(m.income)}</b></span><span><small>${t('cost')}</small><b>${f.money(m.cost)}</b></span>
-      <span><small>${t('occupancy')}</small><b>${occ ? `${Math.round(occ.rate * 100)}%` : '—'}</b></span></div>
+    <div class="month"><span>${t('income')}<b>${f.money(m.income)}</b></span><span>${t('cost')}<b>${f.money(m.cost)}</b></span>
+      <span>${t('occupancy')}<b>${occ ? `${Math.round(occ.rate * 100)}%` : '—'}</b></span></div></section>
     ${owed > 0 && html`<p class="note warn"><${Icon} n="warn" /><span>${t('owedTotal', { m: f.money(owed) })}</span></p>`}
     <section><h2>${t('sixMonths')}</h2><${Bars} app=${app} data=${trend(entries, ym >= addMonths(today.slice(0, 7), -5) ? today.slice(0, 7) : ym)} sel=${ym} onPick=${setYm} /></section>
-    <section><h2>${t('whereSpent')}</h2>${cats.length ? html`<${HBars} f=${f} rows=${cats.map(([k, v]) => [t('c_' + k), v])} cls="out" />` : html`<p class="calm">${t('noCostMonth')}</p>`}</section>
+    <section><h2>${t('whereSpent')}</h2>${cats.length ? html`<${HBars} f=${f} rows=${cats.map(([k, v]) => [catName(t, k), v])} cls="out" />` : html`<p class="calm">${t('noCostMonth')}</p>`}</section>
     <section><h2>${t('whichRoom')}</h2>${byRoom.length ? html`<${HBars} f=${f} rows=${byRoom.map(([k, v]) => [store.find(k)?.name || t('noRoom'), v])} cls="in" />` : html`<p class="calm">${t('noIncomeMonth')}</p>`}</section>`;
 }
 
@@ -56,7 +58,7 @@ const HBars = ({ rows, f, cls }) => { const max = Math.max(...rows.map((r) => r[
 export const entryTitle = (app, e) => {
   const { t, store } = app;
   if (e.kind === 'in' && e.cat === 'room') { const b = e.bookingId && store.find(e.bookingId); const who = b && store.find(b.guestId)?.name; return `${e.amount < 0 ? t('refund') : t('c_room')}${who ? `　${who}` : ''}`; }
-  return t('c_' + e.cat);
+  return catName(t, e.cat);
 };
 function Entries({ app, ym }) {
   const { t, f, store } = app;
@@ -71,22 +73,25 @@ function Entries({ app, ym }) {
 export function EntrySheet({ app, e, kind: k0, cat: c0, close }) {
   const { t, f, store, today } = app;
   const kind = e?.kind || k0, linked = !!e?.bookingId, refund = e?.amount < 0;
-  const [v, set] = useState({ amount: e ? moneyInput(Math.abs(e.amount)) : '', cat: e?.cat || c0 || (kind === 'in' ? 'otherIncome' : ''), date: e?.date || today, note: e?.note || '', roomId: e?.roomId || '' }), [err, setErr] = useState({});
+  const [v, set] = useState({ amount: e ? moneyInput(Math.abs(e.amount)) : '', cat: e?.cat || c0 || (kind === 'in' ? 'otherIncome' : ''), date: e?.date || today, note: e?.note || '', roomId: e?.roomId || '', own: '' }), [err, setErr] = useState({});
   const up = (key) => (x) => { setErr({}); set((o) => ({ ...o, [key]: x })); };
-  const cats = kind === 'in' ? ['room', 'otherIncome'] : [...COST_CATS, TAX_CAT];
+  // 「自定义」选中时 cat 是 '+'，保存时才变成真正的种类
+  const cats = kind === 'in' ? ['room', 'otherIncome'] : [...COST_CATS, TAX_CAT, ...customCats(store.list('entry'))];
+  const chip = (c, icon, text) => html`<button type="button" role="radio" key=${c} aria-checked=${String(v.cat === c)} onClick=${() => up('cat')(c)}><${Icon} n=${icon} />${text}</button>`;
   const save = async () => {
-    const m = parseMoney(v.amount), x = {};
+    const m = parseMoney(v.amount), x = {}, cat = v.cat === '+' ? makeCat(v.own, store.list('entry')) : v.cat;
     if (!(m > 0)) x.amount = t('badMoney');
-    if (!v.cat) x.cat = t('needCat');
+    if (!v.cat) x.cat = t('needCat'); else if (!cat) x.own = t('needName');
     setErr(x); if (Object.keys(x).length) return;
-    await app.run(() => store.save([{ type: 'entry', id: e?.id, data: { kind, amount: refund ? -m : m, cat: v.cat, date: v.date, note: v.note.trim(), roomId: v.roomId || undefined } }]), t('savedMoney', { m: f.money(m) }));
+    await app.run(() => store.save([{ type: 'entry', id: e?.id, data: { kind, amount: refund ? -m : m, cat, date: v.date, note: v.note.trim(), roomId: v.roomId || undefined } }]), t('savedMoney', { m: f.money(m) }));
     close();
   };
   const del = async () => { if (await app.ask({ title: t('delEntryQ'), text: linked ? t('delLinkedText') : t('delText'), yes: t('del'), danger: true })) { await app.run(() => store.remove([e.id]), t('deleted')); close(); } };
   return html`<${Sheet} title=${e ? t('editEntry') : kind === 'in' ? t('addIncome') : t('addCost')} onClose=${close} closeText=${t('close')}>
     <${MoneyInput} cur=${f.cur} label=${refund ? t('refundHowMuch') : t('howMuch')} value=${v.amount} onInput=${up('amount')} error=${err.amount} autofocus=${!e} />
-    ${!linked && html`<div class="field"><span class="lbl">${t('whatFor')}</span><div class="chips" role="radiogroup" aria-label=${t('whatFor')}>${cats.map((c) => html`<button type="button" role="radio" aria-checked=${String(v.cat === c)} onClick=${() => up('cat')(c)}>${t('c_' + c)}</button>`)}</div>
-      ${err.cat && html`<p class="err" role="alert">${err.cat}</p>`}</div>`}
+    ${!linked && html`<div class="field"><span class="lbl">${t('whatFor')}</span><div class="chips cats" role="radiogroup" aria-label=${t('whatFor')}>${cats.map((c) => chip(c, catIcon(c), catName(t, c)))}${kind === 'out' && chip('+', 'edit', t('ownCat'))}</div>
+      ${err.cat && html`<p class="err" role="alert">${err.cat}</p>`}</div>
+      ${v.cat === '+' && html`<${Text} label=${t('ownCatName')} placeholder=${t('ownCatEg')} hint=${t('ownCatHint')} maxlength="20" autofocus value=${v.own} onInput=${up('own')} error=${err.own} />`}`}
     <${DateInput} label=${t('whichDay')} hint=${f.dayWk(v.date)} value=${v.date} onInput=${up('date')} />
     <${Text} label=${t('noteOpt')} value=${v.note} onInput=${up('note')} />
     <${Btn} kind="main" wide icon="check" onClick=${save}>${t('save')}<//>
@@ -101,7 +106,7 @@ function reportRows(app, period) {
   for (const [id, v] of Object.entries(s.byRoom).sort((a, b) => b[1] - a[1])) rows.push(['r', `${t('c_room')} ${store.find(id)?.name || t('noRoom')}`, v]);
   if (s.otherIncome) rows.push(['r', t('c_otherIncome'), s.otherIncome]);
   rows.push(['t', t('totalIncome'), s.income], ['h', t('cost')]);
-  for (const [c, v] of Object.entries(s.byCat).sort((a, b) => b[1] - a[1])) rows.push(['r', t('c_' + c), v]);
+  for (const [c, v] of Object.entries(s.byCat).sort((a, b) => b[1] - a[1])) rows.push(['r', catName(t, c), v]);
   rows.push(['t', t('totalCost'), s.cost], ['n', s.profit < 0 ? t('loss') : t('profit'), s.profit]);
   if (s.tax) rows.push(['r', t('taxPaidLine'), s.tax]);
   return rows;
@@ -120,7 +125,7 @@ const t0 = (app) => app.t('appName');
 const Exports = ({ app, period }) => !globalThis.HOMESTAY_DEMO && html`<div class="two noprint"><${Btn} icon="file" onClick=${() => print()}>${app.t('printPdf')}<//><${Btn} icon="file" onClick=${() => exportCsv(app, period)}>${app.t('exportExcel')}<//></div>`;
 
 function YearPager({ app: { t, today }, y, set }) {
-  return html`<div class="monthpager noprint"><button aria-label=${t('prevYear')} onClick=${() => set(y - 1)}><${Icon} n="back" /></button><b aria-live="polite">${t('yearN', { y })}</b><button aria-label=${t('nextYear')} disabled=${y >= +today.slice(0, 4)} onClick=${() => set(y + 1)}><${Icon} n="next" /></button></div>`;
+  return html`<div class="monthpager noprint" ref=${useTurn(y)}><button aria-label=${t('prevYear')} onClick=${() => set(y - 1)}><${Icon} n="back" /></button><b aria-live="polite">${t('yearN', { y })}</b><button aria-label=${t('nextYear')} disabled=${y >= +today.slice(0, 4)} onClick=${() => set(y + 1)}><${Icon} n="next" /></button></div>`;
 }
 function Report({ app, ym, setYm }) {
   const { t, f, today } = app;

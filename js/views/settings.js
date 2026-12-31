@@ -10,13 +10,14 @@ export function Settings({ app }) {
   const row = (to, icon, title, sub) => html`<li><button class="line" onClick=${() => go(to)}><${Icon} n=${icon} /><span><b>${title}</b><small>${sub}</small></span><${Icon} n="next" s="20" /></button></li>`;
   return html`<section><h2>${t('looks')}</h2>
       <div class="field"><span class="lbl">语言 / Language</span><${Seg} label="Language" value=${prefs.lang} onChange=${(v) => setPref('lang', v)} options=${[['zh', '中文'], ['en', 'English']]} /></div>
-      <div class="field"><span class="lbl">${t('theme')}</span><${Seg} label=${t('theme')} value=${prefs.theme} onChange=${(v) => setPref('theme', v)} options=${[['light', t('white')], ['dark', t('black')], ['system', t('followSystem')]]} /></div>
       <div class="field"><span class="lbl">${t('textSize')}</span><${Seg} label=${t('textSize')} value=${prefs.size} onChange=${(v) => setPref('size', v)} options=${[['normal', t('sizeN')], ['large', t('sizeL')], ['xlarge', t('sizeXL')]]} /></div>
       <p class="hint">${t('looksHint')}</p></section>
     <section><h2>${t('dataSafe')}</h2><ul class="lines nav">
       ${row('settings/cloud', 'cloud', t('cloud'), app.syncText.text)}
       ${!globalThis.HOMESTAY_DEMO && row('settings/backup', 'file', t('backup'), app.lastBackup ? t('lastBackup', { d: f.time(app.lastBackup) }) : t('neverBackup'))}
+      ${row('money/import', 'list', t('import'), t('importSub'))}
       ${row('settings/trash', 'trash', t('trash'), t('trashSub'))}</ul></section>
+    <section><h2>${t('remindShort')}</h2><ul class="lines nav">${row('settings/remind', 'bell', t('remind'), prefs.remind === 'on' ? t('remindOn') : t('remindSub'))}</ul></section>
     <section><h2>${t('homestay')}</h2>
       <${Text} label=${t('homestayName')} hint=${t('homestayNameHint')} value=${name} onInput=${setName} onBlur=${() => name.trim() !== (settings.name || '') && shared({ name: name.trim() })} />
       <div class="field"><span class="lbl">${t('weekendNights')}</span><div class="chips week">${[1, 2, 3, 4, 5, 6, 0].map((d) => html`<button type="button" role="checkbox" aria-checked=${String(wk.includes(d))}

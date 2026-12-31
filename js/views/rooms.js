@@ -1,7 +1,8 @@
 import { html, useState } from '../vendor/preact.js';
 import { Icon, Btn, Text, Money, Seg, DateInput, Empty, Sheet, parseMoney, moneyInput, addDays, diffDays } from '../ui.js';
-import { roomStatus, weekday, DEFAULT_WEEKEND, dueOf } from '../logic.js';
+import { roomStatus, DEFAULT_WEEKEND, dueOf } from '../logic.js';
 import { RoomTag, STATUS_ICON } from './today.js';
+import { Calendar } from './calendar.js';
 
 export function Rooms({ app, tab = 'list' }) {
   const { t, go, store } = app;
@@ -14,33 +15,6 @@ export function Rooms({ app, tab = 'list' }) {
     ${tab === 'calendar' && html`<${Calendar} app=${app} />`}
     ${tab === 'orders' && html`<${Orders} app=${app} />`}
     ${tab === 'prices' && html`<${Prices} app=${app} />`}`;
-}
-
-// ── 日历 ──
-function Calendar({ app }) {
-  const { t, f, store, today, go } = app;
-  const [start, setStart] = useState(addDays(today, -1));
-  const N = 14, days = Array.from({ length: N }, (_, i) => addDays(start, i)), end = addDays(start, N);
-  const rooms = store.list('room'), bookings = store.list('booking').filter((b) => b.status !== 'cancelled' && b.checkIn < end && b.checkOut > start);
-  const weekend = app.settings.weekend || DEFAULT_WEEKEND, hol = store.list('holiday');
-  const special = (d) => hol.find((h) => h.start <= d && d <= h.end);
-  if (!rooms.length) return html`<${Empty} icon="key" title=${t('noRooms')} />`;
-  return html`<div class="pager"><${Btn} icon="back" aria-label=${t('earlier')} onClick=${() => setStart(addDays(start, -7))}>${t('earlier')}<//>
-      <${Btn} onClick=${() => setStart(addDays(today, -1))}>${t('today')}<//>
-      <${Btn} icon="next" onClick=${() => setStart(addDays(start, 7))}>${t('later')}<//></div>
-    <p class="hint">${t('calHint')}</p>
-    <div class="cal" style=${`--n:${N}`}>
-      <div class="crow head"><span class="rn"></span>${days.map((d) => html`<span class=${`dh ${d === today ? 'now' : ''} ${special(d) ? 'hol' : weekend.includes(weekday(d)) ? 'wkd' : ''}`}>
-        <small>${f.wk[weekday(d)]}</small><b>${+d.slice(8)}</b><small>${special(d)?.name?.slice(0, 4) || (d.slice(8) === '01' || d === start ? f.monthShort(d) : '')}</small></span>`)}</div>
-      ${rooms.map((r) => html`<div class="crow" key=${r.id}><button class="rn" onClick=${() => go(`room/${r.id}`)}>${r.name}</button>
-        ${days.map((d, i) => html`<button class=${`cell ${d === today ? 'now' : ''}`} style=${`grid-column:${i + 2}`} aria-label=${t('bookThis', { room: r.name, day: f.day(d) })}
-          onClick=${() => go(`booking/new?room=${r.id}&date=${d}`)}></button>`)}
-        ${bookings.filter((b) => b.roomId === r.id).map((b) => {
-          const a = Math.max(0, diffDays(start, b.checkIn)), z = Math.min(N, diffDays(start, b.checkOut));
-          return html`<button class=${`bar ${b.status}`} style=${`grid-column:${a + 2}/${z + 2}`} onClick=${() => go(`booking/${b.id}`)}>${store.find(b.guestId)?.name}</button>`;
-        })}</div>`)}
-    </div>
-    <div class="legend"><span><i class="bar booked"></i>${t('bs_booked')}</span><span><i class="bar staying"></i>${t('bs_staying')}</span><span><i class="bar done"></i>${t('bs_done')}</span></div>`;
 }
 
 // ── 订单列表 ──
@@ -122,7 +96,7 @@ export function RoomPage({ app, id }) {
   return html`<div class=${`status ${s.status}`}><${Icon} n=${STATUS_ICON[s.status]} s="34" /><b>${t('st_' + s.status)}</b></div>
     ${s.status !== 'occupied' && html`<div class="field"><span class="lbl">${t('changeStatus')}</span>
       <${Seg} label=${t('changeStatus')} value=${room.state || 'ok'} onChange=${(v) => app.run(() => act.roomState(id, v), t('saved'))}
-        options=${[['ok', t('st_vacant')], ['cleaning', t('st_cleaning')], ['repair', t('st_repair')]]} /></div>`}
+        options=${[['ok', 'vacant'], ['cleaning', 'cleaning'], ['repair', 'repair']].map(([v, s]) => [v, t('st_' + s), STATUS_ICON[s], s])} /></div>`}
     <${Btn} kind="main" wide icon="plus" onClick=${() => go(`booking/new?room=${id}`)}>${t('bookRoom')}<//>
     <section><h2>${t('prices')}</h2><dl class="facts">${row(t('p_normal'), room.price)}${row(t('p_weekend'), room.priceWeekend)}${row(t('p_friend'), room.priceFriend)}
       <div><dt>${t('roomType')}</dt><dd>${t('size_' + room.size)}</dd></div>${room.note && html`<div><dt>${t('note')}</dt><dd>${room.note}</dd></div>`}</dl>

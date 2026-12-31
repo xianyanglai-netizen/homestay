@@ -4,8 +4,8 @@
 // 改了程序不需要改版本号；新增文件时才要加进下面这个清单。
 const FILES = [
   './', 'config.js', 'manifest.webmanifest', 'css/app.css',
-  'js/main.js', 'js/logic.js', 'js/db.js', 'js/store.js', 'js/sync.js', 'js/cloud.js', 'js/actions.js', 'js/i18n.js', 'js/ui.js', 'js/demo.js',
-  'js/views/today.js', 'js/views/rooms.js', 'js/views/booking.js', 'js/views/guests.js', 'js/views/money.js', 'js/views/settings.js',
+  'js/main.js', 'js/logic.js', 'js/db.js', 'js/store.js', 'js/sync.js', 'js/cloud.js', 'js/actions.js', 'js/i18n.js', 'js/ui.js', 'js/icons.js', 'js/home-stats.js', 'js/cats.js', 'js/calendar.js', 'js/motion.js', 'js/excel.js', 'js/import.js', 'js/reminders.js', 'js/demo.js',
+  'js/views/today.js', 'js/views/rooms.js', 'js/views/booking.js', 'js/views/guests.js', 'js/views/money.js', 'js/views/settings.js', 'js/views/remind.js', 'js/views/calendar.js', 'js/views/import.js',
   'js/vendor/preact.js', 'js/vendor/firebase.js',
   'icons/icon-192.png', 'icons/apple-touch-icon.png',
 ];
@@ -39,6 +39,17 @@ self.addEventListener('install', (e) => e.waitUntil(refresh().then(() => self.sk
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener('message', (e) => {
   if (e.data === 'check') e.waitUntil(refresh().then((isNew) => { if (isNew) e.source?.postMessage('updated'); }).catch(() => {}));
+});
+// 按了提醒通知：打开 app 并跳到那张订单
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const hash = e.notification.data?.hash || '#/';
+  e.waitUntil(self.clients.matchAll({ type: 'window' }).then(async (list) => {
+    const c = list.find((x) => x.url.startsWith(self.registration.scope));
+    if (!c) return self.clients.openWindow(self.registration.scope + hash);
+    c.postMessage({ go: hash });
+    return c.focus();
+  }));
 });
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);

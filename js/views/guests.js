@@ -56,11 +56,11 @@ export function GuestEdit({ app, id }) {
     if (store.list('booking').some((b) => b.guestId === id && ['booked', 'staying'].includes(b.status))) return app.ask({ title: t('cantDelGuest'), text: t('cantDelGuestText'), yes: t('ok'), only: true });
     if (await app.ask({ title: t('delQ', { x: g.name }), text: t('delGuestText'), yes: t('del'), danger: true })) { await app.run(() => store.remove([id]), t('deleted')); go('guests', true); }
   };
-  return html`<${Text} label=${t('guestName')} value=${v.name} onInput=${(x) => { up('name')(x); setErr(''); }} error=${err} />
+  return html`<section class="form"><${Text} label=${t('guestName')} value=${v.name} onInput=${(x) => { up('name')(x); setErr(''); }} error=${err} />
     <${Text} label=${t('phoneOpt')} type="tel" inputmode="tel" value=${v.phone} onInput=${up('phone')} hint=${same ? t('samePhone', { name: same.name }) : ''} />
     <${Text} label=${t('fromOpt')} placeholder=${t('fromEg')} value=${v.from} onInput=${up('from')} />
     <label class="check"><input type="checkbox" checked=${v.friend} onChange=${(e) => up('friend')(e.target.checked)} /><span>${t('friendTick')}</span></label>
     <${Text} label=${t('noteOpt')} multiline value=${v.note} onInput=${up('note')} />
     <${Btn} kind="main" wide onClick=${save}>${t('save')}<//>
-    ${id && html`<${Btn} kind="danger" wide icon="trash" onClick=${del}>${t('delGuest')}<//>`}`;
+    ${id && html`<${Btn} kind="danger" wide icon="trash" onClick=${del}>${t('delGuest')}<//>`}</section>`;
 }

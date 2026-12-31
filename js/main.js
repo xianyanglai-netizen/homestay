@@ -14,15 +14,17 @@ import { BookingForm, BookingPage } from './views/booking.js';
 import { Guests, GuestPage, GuestEdit } from './views/guests.js';
 import { MoneyPage, EntrySheet } from './views/money.js';
 import { Settings, Cloud, Backup, Trash } from './views/settings.js';
+import { Remind } from './views/remind.js';
+import { ImportPage } from './views/import.js';
+import { useEnter } from './motion.js';
+import { REMIND_DEFAULT, homeTimes, dueNow, notify, notifyState } from './reminders.js';
 
 const demo = globalThis.HOMESTAY_DEMO || new URLSearchParams(location.search).has('demo');
 const ls = { get: (k) => { try { return localStorage.getItem('homestay-' + k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem('homestay-' + k, v); } catch { /* 忽略 */ } } };
 
-function applyLook({ theme, size, lang }) {
-  const dark = theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
-  Object.assign(document.documentElement.dataset, { theme: dark ? 'dark' : 'light', size });
+function applyLook({ size, lang }) {
+  document.documentElement.dataset.size = size;
   document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
-  document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#000000' : '#ffffff');
 }
 
 // 网上试玩版不能用网址换页，改成记在内存里
@@ -32,10 +34,11 @@ const parseRoute = () => { const [path, q] = here().replace(/^#\/?/, '').split('
 
 function App({ store, sync }) {
   const [, tick] = useState(0), redraw = () => tick((n) => n + 1);
-  const [route, setRoute] = useState(parseRoute), [prefs, setPrefs] = useState(() => ({ lang: ls.get('lang') || 'zh', theme: ls.get('theme') || 'system', size: ls.get('size') || 'large' }));
+  const [route, setRoute] = useState(parseRoute), [prefs, setPrefs] = useState(() => ({ lang: ls.get('lang') || 'zh', size: ls.get('size') || 'large', calMode: ls.get('calMode') || 'month', ...Object.fromEntries(Object.entries(REMIND_DEFAULT).map(([k, v]) => [k, ls.get(k) || v])) }));
   const [today, setToday] = useState(localYmd), [toast, setToast] = useState(null), [sheet, setSheet] = useState(null), [question, setQuestion] = useState(null);
   const [lastBackup, setLastBackup] = useState(null), [installEvent, setInstall] = useState(null), [update, setUpdate] = useState(false);
   const main = useRef(), depth = useRef(0);
+  useEnter(main, route);
 
   useEffect(() => {
     const offs = [store.subscribe(redraw), sync.subscribe(redraw)];
@@ -45,14 +48,38 @@ function App({ store, sync }) {
     addEventListener('hashchange', onHash); addEventListener('beforeinstallprompt', inst);
     document.addEventListener('visibilitychange', day);
     const iv = setInterval(day, 60000);
-    navigator.serviceWorker?.addEventListener('message', (e) => e.data === 'updated' && setUpdate(true));
+    navigator.serviceWorker?.addEventListener('message', (e) => { if (e.data === 'updated') setUpdate(true); else if (e.data?.go) location.hash = e.data.go; });
     store.db.getMeta('lastBackup').then((v) => setLastBackup(v || null));
     return () => { offs.forEach((x) => x()); removeEventListener('hashchange', onHash); clearInterval(iv); };
   }, []);
-  useEffect(() => { applyLook(prefs); const m = matchMedia('(prefers-color-scheme: dark)'), h = () => applyLook(prefs); m.addEventListener('change', h); return () => m.removeEventListener('change', h); }, [prefs]);
+  useEffect(() => applyLook(prefs), [prefs]);
   useEffect(() => { if (!toast) return; const id = setTimeout(() => setToast(null), toast.bad ? 12000 : 3500); return () => clearTimeout(id); }, [toast]);
 
   const t = useMemo(() => translator(prefs.lang), [prefs.lang]);
+  // 提醒：app 开着时每半分钟看一次。弹成功了才记下，同一件事一天只提醒一次
+  useEffect(() => {
+    if (prefs.remind !== 'on') return;
+    let busy = false;
+    const f = makeFmt(prefs.lang, 'RM'), name = (id) => store.find(id)?.name || '';
+    const look = async () => {
+      if (busy || notifyState() !== 'granted') return;
+      const day = localYmd(), now = new Date();
+      let log; try { log = JSON.parse(ls.get('reminded')); } catch { /* 当作还没提醒过 */ }
+      const done = log?.day === day ? log.keys : [], due = dueNow(store.list('booking'), day, now.getHours() * 60 + now.getMinutes(), { ...homeTimes(store.find('settings-main')), lead: prefs.lead }, done);
+      if (!due.length) return;
+      busy = true;
+      const line = (x) => t(x.kind === 'in' ? 'rIn' : 'rOut', { time: f.clock(x.time), room: name(x.b.roomId) }), who = (x) => name(x.b.guestId);
+      try {
+        if (due.length === 1) await notify((demo ? `${t('demoTag')} ` : '') + line(due[0]), who(due[0]), `#/booking/${due[0].b.id}`, (h) => { location.hash = h; });
+        else await notify((demo ? `${t('demoTag')} ` : '') + t('rMany', { n: due.length }), due.map((x) => `${line(x)} ${who(x)}`).join('\n'), '#/', (h) => { location.hash = h; });
+        ls.set('reminded', JSON.stringify({ day, keys: [...done, ...due.map((x) => x.key)] }));
+      } catch (e) { console.error(e); } finally { busy = false; }
+    };
+    look();
+    const id = setInterval(look, 30000);
+    document.addEventListener('visibilitychange', look);
+    return () => { clearInterval(id); document.removeEventListener('visibilitychange', look); };
+  }, [prefs, t]);
   const settings = store.find('settings-main') || {};
   const act = useMemo(() => actions(store), [store]);
   const s = sync.state;
@@ -61,7 +88,7 @@ function App({ store, sync }) {
     syncing: { text: s.pending ? t('s_pending', { n: s.pending }) : t('s_syncing'), icon: 'cloud', cls: '' }, ok: { text: t('s_ok'), icon: 'cloud', cls: 'good' },
     offline: { text: t('s_offline'), icon: 'cloud', cls: 'warn' }, error: { text: t('s_error'), icon: 'warn', cls: 'bad' } }[s.phase];
   const app = {
-    store, sync, act, t, settings, prefs, today, syncText, lastBackup, installEvent, demo, lang: prefs.lang, f: makeFmt(prefs.lang, 'RM'),
+    store, sync, act, t, settings, times: homeTimes(settings), prefs, today, syncText, lastBackup, installEvent, demo, lang: prefs.lang, f: makeFmt(prefs.lang, 'RM'),
     setPref: (k, v) => { ls.set(k, v); setPrefs((p) => ({ ...p, [k]: v })); },
     go(to, replace) { const h = `#/${to}`; if (h === here()) return; if (trail) { if (replace) trail.pop(); else depth.current++; trail.push(h); dispatchEvent(new Event('hashchange')); } else if (replace) location.replace(h); else { depth.current++; location.hash = h; } },
     toast: (text, bad) => setToast({ text, bad }),
@@ -83,8 +110,8 @@ function App({ store, sync }) {
     booking: () => ['rooms', b === 'new' ? html`<${BookingForm} key=${k} app=${app} query=${route.query} />` : c === 'edit' ? html`<${BookingForm} key=${k} app=${app} id=${b} />` : html`<${BookingPage} app=${app} id=${b} />`, b === 'new' ? t('newBooking') : c === 'edit' ? t('editBooking') : t('booking'), 1],
     guests: () => ['guests', html`<${Guests} app=${app} />`, t('tab_guests')],
     guest: () => ['guests', b === 'new' ? html`<${GuestEdit} app=${app} />` : c === 'edit' ? html`<${GuestEdit} key=${k} app=${app} id=${b} />` : html`<${GuestPage} app=${app} id=${b} />`, b === 'new' ? t('addGuest') : store.find(b)?.name || '', 1],
-    money: () => ['money', html`<${MoneyPage} app=${app} tab=${b} />`, t('tab_money')],
-    settings: () => ['settings', b === 'cloud' ? html`<${Cloud} app=${app} />` : b === 'backup' ? html`<${Backup} app=${app} />` : b === 'trash' ? html`<${Trash} app=${app} />` : html`<${Settings} app=${app} />`, b ? t(b) : t('tab_settings'), b ? 1 : 0],
+    money: () => (b === 'import' ? ['money', html`<${ImportPage} app=${app} />`, t('import'), 1] : ['money', html`<${MoneyPage} app=${app} tab=${b} start=${route.query.get('ym')} />`, t('tab_money')]),
+    settings: () => ['settings', b === 'cloud' ? html`<${Cloud} app=${app} />` : b === 'backup' ? html`<${Backup} app=${app} />` : b === 'trash' ? html`<${Trash} app=${app} />` : b === 'remind' ? html`<${Remind} app=${app} />` : html`<${Settings} app=${app} />`, b ? t(b) : t('tab_settings'), b ? 1 : 0],
   };
   const [tab, view, title, sub] = (pages[a || ''] || pages[''])();
   const back = () => (depth.current > 0 ? (depth.current--, trail ? (trail.pop(), dispatchEvent(new Event('hashchange'))) : history.back()) : app.go(tab, true));
@@ -93,7 +120,7 @@ function App({ store, sync }) {
   return html`<div class="shell">
     <nav aria-label=${t('mainNav')}><p class="brand">${settings.name || t('appName')}</p>${tabs.map(([to, icon, text]) => html`<button class=${tab === to ? 'on' : ''} aria-current=${tab === to ? 'page' : undefined} onClick=${() => app.go(to)}><${Icon} n=${icon} s="28" /><span>${text}</span></button>`)}</nav>
     <div class="page"><header class="top">${sub ? html`<button class="backbtn" onClick=${back}><${Icon} n="back" /><span>${t('back')}</span></button>` : ''}
-        <h1>${title || app.f.dayWk(today)}</h1>
+        ${tab ? html`<h1>${title}</h1>` : html`<p class="date">${app.f.dayWk(today)}</p><h1>${settings.name || t('appName')}</h1>`}
         <button class=${`sync ${syncText.cls}`} onClick=${() => (demo ? app.go('settings') : app.go('settings/cloud'))}><${Icon} n=${syncText.icon} s="20" /><span>${syncText.text}</span></button></header>
       ${demo && html`<div class="demo noprint"><span>${t('demoTitle')}</span>${!globalThis.HOMESTAY_DEMO && html`<button class="link" onClick=${() => { location.href = location.pathname; }}>${t('leaveDemo')}</button>`}</div>`}
       ${update && html`<div class="note noprint"><${Icon} n="cloud" /><div><strong>${t('newVersion')}</strong><${Btn} onClick=${() => location.reload()}>${t('updateNow')}<//></div></div>`}
@@ -102,11 +129,11 @@ function App({ store, sync }) {
     ${question && html`<${Sheet} key="q" title=${question.title} closeText=${t('close')} onClose=${() => { question.done(question.three ? null : false); setQuestion(null); }}>
       <p>${question.text}</p><${Btn} kind=${question.danger ? 'danger' : 'main'} wide onClick=${() => { question.done(true); setQuestion(null); }}>${question.yes}<//>
       ${!question.only && html`<${Btn} wide onClick=${() => { question.done(false); setQuestion(null); }}>${question.no || t('no')}<//>`}<//>`}
-    <div class="toasts" role="status" aria-live="polite">${toast && html`<p class=${toast.bad ? 'bad' : ''}><${Icon} n=${toast.bad ? 'warn' : 'check'} /> ${toast.text}</p>`}</div></div>`;
+    <div class="toasts" role="status" aria-live="polite">${toast && html`<p key=${toast.text} class=${toast.bad ? 'bad' : ''}><${Icon} n=${toast.bad ? 'warn' : 'check'} /> ${toast.text}</p>`}</div></div>`;
 }
 
 async function boot() {
-  applyLook({ theme: ls.get('theme') || 'system', size: ls.get('size') || 'large', lang: ls.get('lang') || 'zh' });
+  applyLook({ size: ls.get('size') || 'large', lang: ls.get('lang') || 'zh' });
   const root = document.getElementById('app');
   try {
     let db;
