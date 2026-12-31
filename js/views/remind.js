@@ -1,7 +1,7 @@
 import { html, useState } from '../vendor/preact.js';
-import { Icon, Btn, Field, Seg } from '../ui.js';
+import { Icon, Btn, Field, Seg, Sheet } from '../ui.js';
 import { upcoming, notify, notifyState, REMIND_DAYS } from '../reminders.js';
-import { addDays } from '../logic.js';
+import { addDays, diffDays } from '../logic.js';
 
 /** 首页卡片：接下来几天谁几点来、谁几点走 */
 export function Upcoming({ app }) {
@@ -12,6 +12,22 @@ export function Upcoming({ app }) {
       : html`<ul class="lines">${list.map(({ kind, date, time, b }) => html`<li key=${kind + b.id}><button type="button" class="line" onClick=${() => go(`booking/${b.id}`)}>
         <span class=${`way ${kind}`}><${Icon} n=${kind === 'in' ? 'enter' : 'leave'} s="22" /><b>${t(kind === 'in' ? 'checkInDay' : 'checkOutDay')}</b></span>
         <span><b>${date === addDays(today, 1) ? t('tomorrow') : f.dayWk(date)} ${f.clock(time)}</b><small>${store.find(b.roomId)?.name} · ${store.find(b.guestId)?.name || t('noName')}</small></span></button></li>`)}</ul>`}</section>`;
+}
+
+/** 右上角的铃铛。红色数字是还没看过的消息 */
+export const Bell = ({ app, count, onOpen }) => html`<button type="button" class="bell" aria-haspopup="dialog" aria-label=${count ? app.t('bellNew', { n: count }) : app.t('messages')}
+  onClick=${(e) => onOpen(Math.round(e.currentTarget.getBoundingClientRect().bottom))}><${Icon} n="bell" s="28" />${count > 0 && html`<b key=${count}>${count > 99 ? '99+' : count}</b>`}</button>`;
+
+/** 按铃铛出来的小窗：手机从上面滑下来，电脑在铃铛下面 */
+export function Messages({ app, list, fresh, drop, close }) {
+  const { t, f, store, today, go } = app, open = (to) => { close(); go(to); };
+  const when = (m) => (m.stage === 'late' ? t(m.kind === 'in' ? 'lateArrive' : 'lateLeave', { n: diffDays(m.date, today) }) : `${t(m.stage === 'today' ? 'today' : 'tomorrow')} ${f.clock(m.time)}`);
+  return html`<${Sheet} title=${t('messages')} closeText=${t('close')} drop=${drop} onClose=${close}>
+    ${!list.length ? html`<p class="calm"><${Icon} n="check" /> ${t('noMessages')}</p>`
+      : html`<ul class="lines">${list.map((m) => html`<li key=${m.key}><button type="button" class="line" onClick=${() => open(`booking/${m.b.id}`)}>
+        <span class=${`way ${m.kind}`}><${Icon} n=${m.kind === 'in' ? 'enter' : 'leave'} s="22" /><b>${t(m.kind === 'in' ? 'checkInDay' : 'checkOutDay')}</b></span>
+        <span class="msg"><b class=${m.stage}>${when(m)}${fresh.includes(m.key) && html` <i class="newtag">${t('newTag')}</i>`}</b><small>${store.find(m.b.roomId)?.name} · ${store.find(m.b.guestId)?.name || t('noName')}</small></span></button></li>`)}</ul>`}
+    <${Btn} wide icon="gear" onClick=${() => open('settings/remind')}>${t('remindSettings')}<//><//>`;
 }
 
 export function Remind({ app }) {

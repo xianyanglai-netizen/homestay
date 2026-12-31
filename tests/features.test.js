@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { customCats, makeCat, catName, catIcon, CAT_ICON } from '../js/cats.js';
-import { upcoming, dueNow, homeTimes } from '../js/reminders.js';
+import { upcoming, dueNow, homeTimes, messages } from '../js/reminders.js';
 import { createStore } from '../js/store.js';
 import { memoryDb } from '../js/demo.js';
 import { makeBackup, readBackup } from '../js/logic.js';
@@ -56,4 +56,10 @@ test('入住退房时间：全家共用，不会盖掉民宿名称，同步和�
   const s = b.find('settings-main');
   assert.equal(s.name, '海边小屋'); assert.deepEqual(s.weekend, [5]);
   assert.deepEqual(homeTimes(s), { inTime: '14:00', outTime: '12:00' });
+});
+test('铃铛消息：迟了的、今天和明天的才算，办好就不见，换了阶段算新的一条', () => {
+  const b = [bk('late', '2026-12-28', '2026-12-30', 'staying'), bk('now', D, '2027-01-01', 'booked'), bk('soon', '2026-12-29', '2027-01-01', 'staying'), bk('far', '2027-01-02', '2027-01-04', 'booked'), bk('x', D, '2027-01-01', 'cancelled'), bk('y', '2026-12-29', D, 'done')];
+  assert.deepEqual(messages(b, D, P).map((m) => m.key), ['out-late-2026-12-30-late', `in-now-${D}-today`, 'out-soon-2027-01-01-soon']);
+  assert.deepEqual(messages(b, '2027-01-01', P).map((m) => m.key).filter((k) => k.includes('soon-')), ['out-soon-2027-01-01-today']);
+  assert.deepEqual(messages([bk('n', D, '2027-01-01', 'staying')], '2026-12-30', P), []);
 });

@@ -16,10 +16,10 @@ import { BookingForm, BookingPage } from './views/booking.js';
 import { Guests, GuestPage, GuestEdit } from './views/guests.js';
 import { MoneyPage, EntrySheet } from './views/money.js';
 import { Settings, Cloud, Backup, Trash } from './views/settings.js';
-import { Remind } from './views/remind.js';
+import { Remind, Bell, Messages } from './views/remind.js';
 import { ImportPage } from './views/import.js';
 import { useEnter } from './motion.js';
-import { REMIND_DEFAULT, homeTimes, dueNow, notify, notifyState } from './reminders.js';
+import { REMIND_DEFAULT, homeTimes, dueNow, messages, notify, notifyState } from './reminders.js';
 
 const demo = globalThis.HOMESTAY_DEMO || new URLSearchParams(location.search).has('demo');
 const ls = { get: (k) => { try { return localStorage.getItem('homestay-' + k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem('homestay-' + k, v); } catch { /* 忽略 */ } } };
@@ -40,6 +40,7 @@ function App({ store, sync }) {
   const [today, setToday] = useState(localYmd), [toast, setToast] = useState(null), [sheet, setSheet] = useState(null), [question, setQuestion] = useState(null);
   const [lastBackup, setLastBackup] = useState(null), [installEvent, setInstall] = useState(null), [update, setUpdate] = useState(false);
   const [order, setOrder] = useState(null), ordering = useRef({}); // 刚拖好、还在存的房间次序
+  const [read, setRead] = useState(() => { try { return (!demo && JSON.parse(ls.get('read'))) || []; } catch { return []; } }); // 铃铛里看过的消息，每台设备自己记
   const main = useRef(), depth = useRef(0);
   useEnter(main, route);
 
@@ -119,6 +120,13 @@ function App({ store, sync }) {
     },
   };
 
+  const msgs = messages(store.list('booking'), today, app.times), fresh = msgs.filter((m) => !read.includes(m.key)).map((m) => m.key);
+  const openBell = (drop) => {
+    const keys = msgs.map((m) => m.key);
+    app.open((close) => html`<${Messages} app=${app} list=${msgs} fresh=${fresh} drop=${drop} close=${close} />`);
+    setRead(keys); if (!demo) ls.set('read', JSON.stringify(keys));
+  };
+
   const [a, b, c] = route.parts, k = here();
   const pages = {
     '': () => ['', html`<${Today} app=${app} />`],
@@ -136,9 +144,9 @@ function App({ store, sync }) {
 
   return html`<div class="shell">
     <nav aria-label=${t('mainNav')}><p class="brand">${settings.name || t('appName')}</p>${tabs.map(([to, icon, text]) => html`<button class=${tab === to ? 'on' : ''} aria-current=${tab === to ? 'page' : undefined} onClick=${() => app.go(to)}><${Icon} n=${icon} s="28" /><span>${text}</span></button>`)}</nav>
-    <div class="page"><header class="top">${sub ? html`<button class="backbtn" onClick=${back}><${Icon} n="back" /><span>${t('back')}</span></button>` : ''}
+    <div class="page"><header class=${`top ${tab ? '' : 'home'}`}>${sub ? html`<button class="backbtn" onClick=${back}><${Icon} n="back" /><span>${t('back')}</span></button>` : ''}
         ${tab ? html`<h1>${title}</h1>` : html`<p class="date">${app.f.dayWk(today)}</p><h1>${settings.name || t('appName')}</h1>`}
-        <button class=${`sync ${syncText.cls}`} onClick=${() => (demo ? app.go('settings') : app.go('settings/cloud'))}><${Icon} n=${syncText.icon} s="20" /><span>${syncText.text}</span></button></header>
+        <button class=${`sync ${syncText.cls}`} onClick=${() => (demo ? app.go('settings') : app.go('settings/cloud'))}><${Icon} n=${syncText.icon} s="20" /><span>${syncText.text}</span></button><${Bell} app=${app} count=${fresh.length} onOpen=${openBell} /></header>
       ${demo && html`<div class="demo noprint"><span>${t('demoTitle')}</span>${!globalThis.HOMESTAY_DEMO && html`<button class="link" onClick=${() => { location.href = location.pathname; }}>${t('leaveDemo')}</button>`}</div>`}
       ${update && html`<div class="newver noprint" role="status"><${Icon} n="cloud" s="28" /><strong>${t('newVersion')}</strong><${Btn} onClick=${() => location.reload()}>${t('updateNow')}<//></div>`}
       <main tabindex="-1" ref=${main}>${view}</main></div>

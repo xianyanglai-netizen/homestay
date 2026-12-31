@@ -81,11 +81,12 @@ export const Stepper = ({ label, value, min = 1, max = 60, onChange, show, t }) 
   <output aria-live="polite">${show(value)}</output>
   <button type="button" aria-label=${t('more')} disabled=${value >= max} onClick=${() => onChange(value + 1)}><${Icon} n="plus" /></button></div></div>`;
 
-/** 从下面滑出来的小窗（电脑上在中间） */
-export function Sheet({ title, onClose, children, closeText }) {
+/** 从下面滑出来的小窗（电脑上在中间）。有 drop 就从上面滑下来；电脑上贴着按钮下面，drop 是离画面顶端多远 */
+export function Sheet({ title, onClose, children, closeText, drop }) {
   const ref = useRef();
   useEffect(() => { const d = ref.current; d.showModal(); return () => d.open && d.close(); }, []);
-  return html`<dialog ref=${ref} class="sheet" aria-label=${title} onCancel=${(e) => { e.preventDefault(); onClose(); }}>
+  return html`<dialog ref=${ref} class=${`sheet ${drop == null ? '' : 'drop'}`} style=${drop == null ? undefined : `--drop:${drop}px`} aria-label=${title}
+    onClick=${(e) => drop != null && e.target === ref.current && onClose()} onCancel=${(e) => { e.preventDefault(); onClose(); }}>
     <header><h2>${title}</h2><button type="button" class="x" aria-label=${closeText} onClick=${onClose}><${Icon} n="close" /></button></header>
     <div class="body">${children}</div></dialog>`;
 }

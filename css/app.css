@@ -33,6 +33,8 @@ h2 { font-size:1.15rem; line-height:1.35; } h3 { font-size:1rem; color:var(--ink
 .top h1 { font-size:1.45rem; line-height:1.3; flex:1 1 auto; min-width:0; overflow-wrap:anywhere; }
 .top .date { flex:1 0 100%; color:var(--ink2); font-weight:600; }
 .backbtn { display:inline-flex; align-items:center; min-height:48px; padding:0 12px 0 0; border:0; background:none; color:var(--ink); font-weight:600; flex:1 0 100%; }
+/* 铃铛固定在右上角，标题和同步状态照旧换行 */ .top { position:relative; padding-right:60px; } .top.home { padding-right:0; } .top.home .date { display:flex; align-items:center; min-height:48px; padding-right:60px; }
+.bell { position:absolute; right:0; top:calc(12px + env(safe-area-inset-top)); width:48px; height:48px; display:grid; place-items:center; border:0; border-radius:50%; background:var(--card); box-shadow:var(--shadow); color:var(--ink); } .bell b { position:absolute; top:-4px; right:-4px; min-width:24px; height:24px; padding:0 6px; border:2px solid var(--page); border-radius:12px; background:var(--brand); color:var(--on-brand); font-size:13px; line-height:20px; text-align:center; }
 .sync { display:inline-flex; align-items:center; gap:6px; min-height:48px; padding:6px 16px; border:0; border-radius:24px; background:var(--card); box-shadow:var(--shadow); font-size:.85rem; color:var(--ink2); text-align:left; } .sync.good { color:var(--free); } .sync.warn { color:var(--warn); } .sync.bad { color:var(--bad); font-weight:700; }
 nav { position:fixed; z-index:5; inset:auto 0 0; display:flex; background:var(--card); border-top:1px solid var(--line); padding:4px 4px calc(4px + env(safe-area-inset-bottom)); } nav .brand { display:none; }
 nav button { flex:1; min-width:0; display:grid; justify-items:center; gap:1px; padding:6px 0; min-height:60px; border:0; border-radius:var(--r); background:none; color:var(--ink2); font-size:min(.85rem,17px); }
@@ -188,6 +190,9 @@ input[type=date],input[type=time] { padding-inline:10px; } input:focus,textarea:
 .sheet { width:min(560px,100%); max-width:none; max-height:92dvh; margin:auto auto 0; padding:0 0 env(safe-area-inset-bottom); border:0; border-radius:var(--r-card) var(--r-card) 0 0; --bg:var(--sheet); --panel:var(--sheet-panel); background:var(--bg); color:var(--ink); overflow:auto; } .sheet::backdrop { background:rgb(0 0 0/.55); }
 .sheet header { position:sticky; top:0; z-index:1; display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px 12px 8px 20px; background:var(--bg); } .sheet .x { width:48px; height:48px; border:0; border-radius:50%; background:var(--panel); display:grid; place-items:center; flex:none; } .sheet .body { display:grid; gap:18px; padding:6px 20px 24px; grid-template-columns:minmax(0,1fr); }
 @media (min-width:900px) { .sheet { margin:auto; border-radius:var(--r-card); } }
+/* 铃铛的小窗：手机从上面滑下来，电脑贴在铃铛下面 */ .sheet.drop { margin:0 auto auto; padding:env(safe-area-inset-top) 0 0; border-radius:0 0 var(--r-card) var(--r-card); }
+@media (min-width:900px) { .sheet.drop { width:420px; max-height:calc(100dvh - var(--drop) - 32px); margin:calc(var(--drop) + 8px) clamp(24px,2.5vw,48px) auto auto; padding:0; border-radius:var(--r-card); box-shadow:0 10px 36px rgb(0 0 0/.22); } .sheet.drop::backdrop { background:rgb(0 0 0/.18); } }
+.msg .late { color:var(--bad); } .newtag { display:inline-block; padding:1px 8px; border-radius:10px; background:var(--brand); color:var(--on-brand); font-style:normal; font-size:.75rem; line-height:1.4; vertical-align:.1em; }
 .toasts { position:fixed; z-index:9; left:16px; right:16px; bottom:calc(84px + env(safe-area-inset-bottom)); display:grid; justify-items:center; pointer-events:none; } .toasts p { display:flex; align-items:center; gap:10px; padding:14px 20px; border-radius:var(--r); background:var(--ink); color:var(--bg); font-weight:600; } .toasts p.bad { background:var(--bad); }
 
 /* ── 动态效果：短、顺、不挡操作。设了「减少动态效果」就全部不动（换画面的在 js/motion.js） ── */
@@ -201,7 +206,7 @@ input[type=date],input[type=time] { padding-inline:10px; } input:focus,textarea:
   .chart path.in,.chart path.out { transform-box:fill-box; transform-origin:50% 100%; animation:grow .6s .1s var(--ease) backwards; } .chart path.out { animation-delay:.18s; }
   .sorting .roomrow:not(.held) { transition:transform .18s var(--ease); }
   .wk .stay { animation:wipe .45s var(--ease) backwards; } .fadein { animation:fade .3s ease-out; }
-  .sheet[open] { animation:up .32s var(--ease); } .sheet::backdrop { animation:fade .25s ease-out; } .toasts p { animation:up .32s var(--ease); }
+  .sheet[open] { animation:up .32s var(--ease); } .sheet.drop[open] { animation:down .32s var(--ease); } @keyframes down { from { opacity:0; transform:translateY(-40px); } } .bell b { animation:pop .4s var(--ease); } .sheet::backdrop { animation:fade .25s ease-out; } .toasts p { animation:up .32s var(--ease); }
   @keyframes pop { 40% { transform:scale(1.16); } } @keyframes arc { from { stroke-dasharray:0 200; } } @keyframes grow { from { transform:scaleY(0); } } @keyframes wipe { from { clip-path:inset(0 100% 0 0); } to { clip-path:inset(0); } }
   @keyframes fade { from { opacity:0; } } @keyframes up { from { opacity:0; transform:translateY(28px); } }
 }
