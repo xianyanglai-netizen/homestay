@@ -1,4 +1,4 @@
-import { html, useState, useEffect } from '../vendor/preact.js';
+import { html, useState, useEffect, useRef } from '../vendor/preact.js';
 import { Icon, Btn, Text, Seg, Empty, saveFile } from '../ui.js';
 import { makeBackup, readBackup, DEFAULT_WEEKEND } from '../logic.js';
 import { entryTitle } from './money.js';
@@ -7,6 +7,11 @@ export function Settings({ app }) {
   const { t, go, prefs, setPref, settings, store, sync, f } = app;
   const [name, setName] = useState(settings.name || ''), wk = settings.weekend || DEFAULT_WEEKEND;
   const shared = (data) => app.run(() => store.save([{ type: 'settings', id: 'settings-main', data }]), t('saved'));
+  // 民宿名称：停下来就自动存，不用先点别的地方。拼音还没选好字时不存，清空了也等离开才存
+  const typing = useRef({}), saveName = (v) => { const s = typing.current, n = v.trim(); clearTimeout(s.timer); s.next = null; if (n !== (s.saved ?? settings.name ?? '')) { s.saved = n; shared({ name: n }).catch(() => { s.saved = undefined; }); } };
+  const later = (v) => { const s = typing.current; clearTimeout(s.timer); s.next = v; if (!s.ime && v.trim()) s.timer = setTimeout(() => s.save(v), 700); };
+  typing.current.save = saveName;
+  useEffect(() => () => { const s = typing.current; clearTimeout(s.timer); if (s.next != null) s.save(s.next); }, []);
   const row = (to, icon, title, sub) => html`<li><button class="line" onClick=${() => go(to)}><${Icon} n=${icon} /><span><b>${title}</b><small>${sub}</small></span><${Icon} n="next" s="20" /></button></li>`;
   return html`<section><h2>${t('looks')}</h2>
       <div class="field"><span class="lbl">语言 / Language</span><${Seg} label="Language" value=${prefs.lang} onChange=${(v) => setPref('lang', v)} options=${[['zh', '中文'], ['en', 'English']]} /></div>
@@ -19,7 +24,8 @@ export function Settings({ app }) {
       ${row('settings/trash', 'trash', t('trash'), t('trashSub'))}</ul></section>
     <section><h2>${t('remindShort')}</h2><ul class="lines nav">${row('settings/remind', 'bell', t('remind'), prefs.remind === 'on' ? t('remindOn') : t('remindSub'))}</ul></section>
     <section><h2>${t('homestay')}</h2>
-      <${Text} label=${t('homestayName')} hint=${t('homestayNameHint')} value=${name} onInput=${setName} onBlur=${() => name.trim() !== (settings.name || '') && shared({ name: name.trim() })} />
+      <${Text} label=${t('homestayName')} hint=${t('homestayNameHint')} value=${name} onInput=${(v) => { setName(v); later(v); }} onBlur=${(e) => saveName(e.target.value)} enterkeyhint="done"
+        onCompositionStart=${() => { typing.current.ime = true; }} onCompositionEnd=${(e) => { typing.current.ime = false; later(e.target.value); }} onKeyDown=${(e) => { if (e.key === 'Enter' && !e.isComposing) e.target.blur(); }} />
       <div class="field"><span class="lbl">${t('weekendNights')}</span><div class="chips week">${[1, 2, 3, 4, 5, 6, 0].map((d) => html`<button type="button" role="checkbox" aria-checked=${String(wk.includes(d))}
         onClick=${() => shared({ weekend: wk.includes(d) ? wk.filter((x) => x !== d) : [...wk, d] })}>${f.wk[d]}</button>`)}</div><p class="hint">${t('weekendHint')}</p></div></section>
     ${!globalThis.HOMESTAY_DEMO && html`<section><h2>${t('install')}</h2><${Install} app=${app} /></section>`}`;

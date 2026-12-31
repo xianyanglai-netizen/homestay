@@ -1,15 +1,16 @@
 import { html, useState } from '../vendor/preact.js';
 import { Icon, Btn, Text, Money, Seg, DateInput, Empty, Sheet, parseMoney, moneyInput, addDays, diffDays } from '../ui.js';
 import { roomStatus, DEFAULT_WEEKEND, dueOf } from '../logic.js';
-import { RoomTag, STATUS_ICON } from './today.js';
+import { STATUS_ICON } from './today.js';
+import { RoomList } from './room-list.js';
 import { Calendar } from './calendar.js';
 
 export function Rooms({ app, tab = 'list' }) {
-  const { t, go, store } = app;
-  const rooms = store.list('room');
+  const { t, go } = app;
+  const rooms = app.rooms();
   return html`<${Seg} label=${t('tab_rooms')} value=${tab} onChange=${(v) => go(v === 'list' ? 'rooms' : `rooms/${v}`, true)}
       options=${[['list', t('tab_rooms')], ['calendar', t('calendar')], ['orders', t('orders')], ['prices', t('prices')]]} />
-    ${tab === 'list' && html`${rooms.length ? html`<div class="board">${rooms.map((r) => html`<${RoomTag} key=${r.id} app=${app} room=${r} />`)}</div>`
+    ${tab === 'list' && html`${rooms.length ? html`<${RoomList} app=${app} />`
       : html`<${Empty} icon="key" title=${t('noRooms')} />`}
       <${Btn} kind=${rooms.length ? 'plain' : 'main'} icon="plus" onClick=${() => go('room/new')}>${t('addRoom')}<//>`}
     ${tab === 'calendar' && html`<${Calendar} app=${app} />`}
@@ -41,7 +42,7 @@ function Orders({ app }) {
 // ── 价格 ──
 function Prices({ app }) {
   const { t, f, store, go, open, today } = app;
-  const rooms = store.list('room'), hol = store.list('holiday').sort((a, b) => (a.start < b.start ? -1 : 1));
+  const rooms = app.rooms(), hol = store.list('holiday').sort((a, b) => (a.start < b.start ? -1 : 1));
   const p = (v) => (v == null ? '—' : f.money(v));
   const edit = (h) => open((close) => html`<${HolidaySheet} app=${app} h=${h} close=${close} />`);
   const wk = app.settings.weekend || DEFAULT_WEEKEND;

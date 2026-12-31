@@ -36,7 +36,7 @@ export function BookingForm({ app, id, query }) {
   };
 
   const checkOut = addDays(v.checkIn, v.nights);
-  const rooms = store.list('room'), bookings = store.list('booking'), guests = store.list('guest');
+  const rooms = app.rooms(), bookings = store.list('booking'), guests = store.list('guest');
   const opts = { holidays: store.list('holiday'), weekend: app.settings.weekend || DEFAULT_WEEKEND };
   const room = rooms.find((r) => r.id === v.roomId) || (old?.roomId === v.roomId ? store.find(v.roomId) : null);
   const guest = v.guestId ? store.find(v.guestId) : null;

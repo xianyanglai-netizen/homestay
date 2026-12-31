@@ -20,8 +20,8 @@ export function RoomTag({ app, room }) {
   else if (s.next) line = t('nextOn', { day: f.day(s.next.checkIn) });
   return html`<button type="button" class=${`tag ${s.status}`} onClick=${() => go(`room/${room.id}`)}>
     <span class="dot"><${Icon} n=${STATUS_ICON[s.status]} s="28" /></span>
-    <span class="info"><span class="name"><b>${room.name}</b><strong>${t('st_' + s.status)}</strong></span>
-      <small>${t('size_' + room.size)} · ${line}</small></span></button>`;
+    <span class="info"><b>${room.name}</b>
+      <span class="sub"><strong>${t('st_' + s.status)}</strong><small>${t('size_' + room.size)} · ${line}</small></span></span></button>`;
 }
 
 /** 半圆仪表盘。rate 是 0 到 1 */
@@ -33,7 +33,7 @@ const Gauge = ({ rate, label }) => {
 
 export function Today({ app }) {
   const { t, f, store, today, go, act, open, sync } = app;
-  const rooms = store.list('room'), bookings = store.list('booking'), entries = store.list('entry');
+  const rooms = app.rooms(), bookings = store.list('booking'), entries = store.list('entry');
   const arrivals = bookings.filter((b) => b.status === 'booked' && b.checkIn <= today);
   const leaving = bookings.filter((b) => b.status === 'staying' && b.checkOut <= today);
   const dirty = rooms.filter((r) => r.state === 'cleaning' && roomStatus(r, bookings, today).status === 'cleaning');

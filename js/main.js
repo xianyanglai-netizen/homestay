@@ -1,6 +1,8 @@
 import { html, render, useState, useEffect, useMemo, useRef } from './vendor/preact.js';
 import config from '../config.js';
 import { openDb } from './db.js';
+import { quickDb } from './quick-db.js';
+import { sortRooms } from './room-order.js';
 import { createStore, newId } from './store.js';
 import { createSync } from './sync.js';
 import { createCloud } from './cloud.js';
@@ -89,6 +91,7 @@ function App({ store, sync }) {
     offline: { text: t('s_offline'), icon: 'cloud', cls: 'warn' }, error: { text: t('s_error'), icon: 'warn', cls: 'bad' } }[s.phase];
   const app = {
     store, sync, act, t, settings, times: homeTimes(settings), prefs, today, syncText, lastBackup, installEvent, demo, lang: prefs.lang, f: makeFmt(prefs.lang, 'RM'),
+    rooms: () => sortRooms(store.list('room'), settings.roomOrder),
     setPref: (k, v) => { ls.set(k, v); setPrefs((p) => ({ ...p, [k]: v })); },
     go(to, replace) { const h = `#/${to}`; if (h === here()) return; if (trail) { if (replace) trail.pop(); else depth.current++; trail.push(h); dispatchEvent(new Event('hashchange')); } else if (replace) location.replace(h); else { depth.current++; location.hash = h; } },
     toast: (text, bad) => setToast({ text, bad }),
@@ -137,11 +140,13 @@ async function boot() {
   const root = document.getElementById('app');
   try {
     let db;
-    if (demo) { const { demoDb } = await import('./demo.js'); db = demoDb(); } else db = await openDb('homestay');
+    if (demo) { const { demoDb } = await import('./demo.js'); db = demoDb(); } else db = quickDb(await openDb('homestay'));
     let deviceId = await db.getMeta('deviceId');
     if (!deviceId) await db.setMeta('deviceId', (deviceId = newId().slice(0, 8)));
     const store = await createStore(db, { deviceId, channelName: demo ? null : 'homestay' });
     if (!demo) store.dailySnapshot().catch(console.error);
+    // 离开 app 前把还没写的同步标记写好
+    if (db.flush) document.addEventListener('visibilitychange', () => document.hidden && db.flush().catch(console.error));
     const sync = createSync(store, demo ? null : createCloud(config));
     root.textContent = '';
     render(html`<${App} store=${store} sync=${sync} />`, root);

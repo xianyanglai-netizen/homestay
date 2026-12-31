@@ -23,7 +23,7 @@ export function ImportPage({ app }) {
   const template = () => saveFile(`${t('imTemplateFile')}.xlsx`, makeTemplate(t('tab_money'), [
     { title: t('date'), width: 14, type: 'date' }, { title: t('kind'), width: 11, list: [t('income'), t('cost')] },
     { title: t('item'), width: 24, list: ['room', 'otherIncome', ...COST_CATS, TAX_CAT].map((c) => t('c_' + c)) }, { title: `${t('amount')} (${f.cur})`, width: 14, type: 'money' },
-    { title: t('room'), width: 16, list: store.list('room').map((r) => r.name) }, { title: t('note'), width: 36 },
+    { title: t('room'), width: 16, list: app.rooms().map((r) => r.name) }, { title: t('note'), width: 36 },
   ]), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   const left = last ? last.ids.filter((id) => { const r = store.find(id); return r && !r._deleted; }) : [];
   const undo = async () => {

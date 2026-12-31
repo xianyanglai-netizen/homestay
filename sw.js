@@ -4,8 +4,8 @@
 // 改了程序不需要改版本号；新增文件时才要加进下面这个清单。
 const FILES = [
   './', 'config.js', 'manifest.webmanifest', 'css/app.css',
-  'js/main.js', 'js/logic.js', 'js/db.js', 'js/store.js', 'js/sync.js', 'js/cloud.js', 'js/actions.js', 'js/i18n.js', 'js/ui.js', 'js/icons.js', 'js/home-stats.js', 'js/cats.js', 'js/calendar.js', 'js/motion.js', 'js/excel.js', 'js/import.js', 'js/reminders.js', 'js/demo.js',
-  'js/views/today.js', 'js/views/rooms.js', 'js/views/booking.js', 'js/views/guests.js', 'js/views/money.js', 'js/views/settings.js', 'js/views/remind.js', 'js/views/calendar.js', 'js/views/import.js',
+  'js/main.js', 'js/logic.js', 'js/db.js', 'js/quick-db.js', 'js/room-order.js', 'js/store.js', 'js/sync.js', 'js/cloud.js', 'js/actions.js', 'js/i18n.js', 'js/ui.js', 'js/icons.js', 'js/home-stats.js', 'js/cats.js', 'js/calendar.js', 'js/motion.js', 'js/excel.js', 'js/import.js', 'js/reminders.js', 'js/demo.js',
+  'js/views/today.js', 'js/views/rooms.js', 'js/views/room-list.js', 'js/views/booking.js', 'js/views/guests.js', 'js/views/money.js', 'js/views/settings.js', 'js/views/remind.js', 'js/views/calendar.js', 'js/views/import.js',
   'js/vendor/preact.js', 'js/vendor/firebase.js',
   'icons/ts-192.png', 'icons/ts-apple-180.png',
 ];

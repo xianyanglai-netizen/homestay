@@ -25,7 +25,7 @@ export function Calendar({ app }) {
 // ── 月历 ──
 function Month({ app, at, up }) {
   const { t, f, store, today } = app, { ym, day } = at;
-  const rooms = store.list('room'), bookings = store.list('booking'), hol = store.list('holiday');
+  const rooms = app.rooms(), bookings = store.list('booking'), hol = store.list('holiday');
   const room = rooms.find((r) => r.id === at.room), head = useRef(), hasHol = hol.some((h) => h.start <= monthEnd(ym) && h.end >= monthStart(ym));
   const pick = (d) => { up({ day: d }); // 手机上那天的内容在月历下面，轻轻带到看得见的地方
     setTimeout(() => head.current?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' })); };
@@ -39,7 +39,8 @@ function Month({ app, at, up }) {
       class=${['cday', stay?.status, d === today && 'now', h && 'hol', d < today ? 'gone' : !room && (free ? 'free' : 'full')].filter(Boolean).join(' ')}><b>${+d.slice(8)}</b>${word && html`<small>${d < today ? num('occupied', taken) : free ? num('vacant', free) : num('occupied')}</small>`}</button>`;
   };
   return html`<div class="calcols"><section class="card">
-      <div class="chips" role="radiogroup" aria-label=${t('q_room')}>${[{ id: '', name: t('allRooms') }, ...rooms].map((r) => html`<button type="button" role="radio" key=${r.id} aria-checked=${String((room?.id || '') === r.id)} onClick=${() => up({ room: r.id })}>${r.name}</button>`)}</div>
+      <div class="roompick"><select aria-label=${t('q_room')} value=${room?.id || ''} onChange=${(e) => up({ room: e.target.value })}>${[{ id: '', name: t('allRooms') }, ...rooms].map((r) => html`<option key=${r.id} value=${r.id} selected=${(room?.id || '') === r.id}>${r.name}</option>`)}</select></div>
+      <div class="chips roomchips" role="radiogroup" aria-label=${t('q_room')}>${[{ id: '', name: t('allRooms') }, ...rooms].map((r) => html`<button type="button" role="radio" key=${r.id} aria-checked=${String((room?.id || '') === r.id)} onClick=${() => up({ room: r.id })}>${r.name}</button>`)}</div>
       <div class="mcal"><div class="wk" aria-hidden="true">${f.wk.map((w) => html`<span>${w}</span>`)}</div>
         ${monthWeeks(ym).map((w) => html`<div class="wk" key=${w.find(Boolean)}>${room && weekBars(w, bookings, room.id).map(({ b, from, to, start, end }) => html`<span key=${b.id} aria-hidden="true" style=${`grid-column:${from}/${to}`}
           class=${`stay ${b.status} ${start ? 's' : ''} ${end ? 'e' : ''}`}><${Icon} n=${BOOKING_ICON[b.status]} s="16" />${to - from > 1 && html`<span>${store.find(b.guestId)?.name}</span>`}</span>`)}${w.map(cell)}</div>`)}</div>
