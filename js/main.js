@@ -129,7 +129,7 @@ function App({ store, sync }) {
         ${tab ? html`<h1>${title}</h1>` : html`<p class="date">${app.f.dayWk(today)}</p><h1>${settings.name || t('appName')}</h1>`}
         <button class=${`sync ${syncText.cls}`} onClick=${() => (demo ? app.go('settings') : app.go('settings/cloud'))}><${Icon} n=${syncText.icon} s="20" /><span>${syncText.text}</span></button></header>
       ${demo && html`<div class="demo noprint"><span>${t('demoTitle')}</span>${!globalThis.HOMESTAY_DEMO && html`<button class="link" onClick=${() => { location.href = location.pathname; }}>${t('leaveDemo')}</button>`}</div>`}
-      ${update && html`<div class="note noprint"><${Icon} n="cloud" /><div><strong>${t('newVersion')}</strong><${Btn} onClick=${() => location.reload()}>${t('updateNow')}<//></div></div>`}
+      ${update && html`<div class="newver noprint" role="status"><${Icon} n="cloud" s="28" /><strong>${t('newVersion')}</strong><${Btn} onClick=${() => location.reload()}>${t('updateNow')}<//></div>`}
       <main tabindex="-1" ref=${main}>${view}</main></div>
     ${sheet && sheet(() => setSheet(null))}
     ${question && html`<${Sheet} key="q" title=${question.title} closeText=${t('close')} onClose=${() => { question.done(question.three ? null : false); setQuestion(null); }}>
