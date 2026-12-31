@@ -51,6 +51,9 @@ function App({ store, sync }) {
     document.addEventListener('visibilitychange', day);
     const iv = setInterval(day, 60000);
     navigator.serviceWorker?.addEventListener('message', (e) => { if (e.data === 'updated') setUpdate(true); else if (e.data?.go) location.hash = e.data.go; });
+    // 换了新的 sw.js 时，新版本会自己先装好，不会另外发「updated」，所以这里也要提示
+    const had = navigator.serviceWorker?.controller;
+    navigator.serviceWorker?.addEventListener('controllerchange', () => had && setUpdate(true));
     store.db.getMeta('lastBackup').then((v) => setLastBackup(v || null));
     return () => { offs.forEach((x) => x()); removeEventListener('hashchange', onHash); clearInterval(iv); };
   }, []);
@@ -155,7 +158,11 @@ async function boot() {
     navigator.storage?.persist?.().catch(() => {}); // 请系统不要自动清掉我们的资料
     if ('serviceWorker' in navigator) {
       const reg = await navigator.serviceWorker.register('./sw.js');
-      setTimeout(() => (reg.active || navigator.serviceWorker.controller)?.postMessage('check'), 5000);
+      // 打开后看一次；一直开着没关的，每次回到这个画面再看（最多十分钟一次）
+      let last = 0;
+      const check = () => { if (document.hidden || Date.now() - last < 6e5) return; last = Date.now(); reg.update().catch(() => {}); (reg.active || navigator.serviceWorker.controller)?.postMessage('check'); };
+      setTimeout(check, 5000);
+      document.addEventListener('visibilitychange', check);
     }
   } catch (e) {
     console.error(e);

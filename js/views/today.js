@@ -93,7 +93,7 @@ export function Today({ app }) {
         .map(([k, text, fn]) => html`<button type="button" onClick=${fn}><${ColorIcon} n=${k} /><span>${text}</span></button>`)}
     </div></section></div></div>
 
-    <section class="card"><h2>${t('roomsNow')}</h2><div class="board">${rooms.map((r) => html`<${RoomTag} key=${r.id} app=${app} room=${r} />`)}</div></section>
+    <section class="card roomsnow"><h2>${t('roomsNow')}</h2><div class="board">${rooms.map((r) => html`<${RoomTag} key=${r.id} app=${app} room=${r} />`)}</div></section>
 
     <section class="card"><h2>${t('monthSoFar', { m: f.month(today) })}</h2>
       <button type="button" class="month" onClick=${() => go('money')}>

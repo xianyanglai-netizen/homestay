@@ -70,7 +70,7 @@ export function BookingForm({ app, id, query }) {
   return html`<div class="bookform">
     ${restored && html`<div class="note"><${Icon} n="file" /><div><strong>${t('draftBack')}</strong><${Btn} onClick=${() => { writeDraft(null); setRestored(false); setV(blank()); }}>${t('startOver')}<//></div></div>`}
     <section><h2>${t('q_when')}</h2>
-      <div class="two"><${DateInput} label=${t('checkInDay')} value=${v.checkIn} onInput=${(x) => up({ checkIn: x })} hint=${f.dayWk(v.checkIn)} />
+      <div class="two dates"><${DateInput} label=${t('checkInDay')} value=${v.checkIn} onInput=${(x) => up({ checkIn: x })} hint=${f.dayWk(v.checkIn)} />
         <${Stepper} t=${t} label=${t('howLong')} value=${v.nights} show=${(n) => t('nNights', { n })} max=${365} onChange=${setNights} /></div>
       <p class="answer">${t('leavesOn', { day: f.dayWk(checkOut) })}</p></section>
 

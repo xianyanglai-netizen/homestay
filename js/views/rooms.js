@@ -47,7 +47,7 @@ function Prices({ app }) {
   const edit = (h) => open((close) => html`<${HolidaySheet} app=${app} h=${h} close=${close} />`);
   const wk = app.settings.weekend || DEFAULT_WEEKEND;
   return html`<p class="hint">${t('priceOrder')}</p>
-    <section><h2>${t('roomPrices')}</h2>
+    <section class="pricelist"><h2>${t('roomPrices')}</h2>
       ${rooms.length ? html`<div class="scroll"><table class="grid"><thead><tr><th>${t('room')}</th><th>${t('p_normal')}</th><th>${t('p_weekend')}</th><th>${t('p_friend')}</th></tr></thead>
         <tbody>${rooms.map((r) => html`<tr key=${r.id}><td><button class="link" onClick=${() => go(`room/${r.id}/edit`)}>${r.name}</button></td>
           <td>${p(r.price)}</td><td>${p(r.priceWeekend)}</td><td>${p(r.priceFriend)}</td></tr>`)}</tbody></table></div>
