@@ -4,7 +4,7 @@
 // 改了程序不需要改版本号；新增文件时才要加进下面这个清单。
 const FILES = [
   './', 'config.js', 'manifest.webmanifest', 'css/app.css',
-  'js/main.js', 'js/logic.js', 'js/db.js', 'js/quick-db.js', 'js/room-order.js', 'js/store.js', 'js/sync.js', 'js/cloud.js', 'js/actions.js', 'js/i18n.js', 'js/ui.js', 'js/icons.js', 'js/home-stats.js', 'js/cats.js', 'js/calendar.js', 'js/motion.js', 'js/excel.js', 'js/import.js', 'js/reminders.js', 'js/demo.js',
+  'js/main.js', 'js/logic.js', 'js/db.js', 'js/quick-db.js', 'js/room-order.js', 'js/store.js', 'js/sync.js', 'js/cloud.js', 'js/actions.js', 'js/i18n.js', 'js/ui.js', 'js/icons.js', 'js/home-stats.js', 'js/cats.js', 'js/calendar.js', 'js/motion.js', 'js/excel.js', 'js/import.js', 'js/reminders.js', 'js/push.js', 'js/demo.js',
   'js/views/today.js', 'js/views/rooms.js', 'js/views/room-list.js', 'js/views/booking.js', 'js/views/guests.js', 'js/views/money.js', 'js/views/settings.js', 'js/views/remind.js', 'js/views/calendar.js', 'js/views/import.js',
   'js/vendor/preact.js', 'js/vendor/firebase.js',
   'icons/ts-192.png', 'icons/ts-apple-180.png',
@@ -43,6 +43,12 @@ self.addEventListener('install', (e) => e.waitUntil(refresh().then(() => self.sk
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener('message', (e) => {
   if (e.data === 'check') e.waitUntil(refresh().then((isNew) => { if (isNew) e.source?.postMessage('updated'); }).catch(() => {}));
+});
+// 不开 app 也会收到：Cloudflare 的小程序发来的提醒。收到就一定要显示，不然系统会停掉通知
+self.addEventListener('push', (e) => {
+  let m = {};
+  try { m = e.data.json(); } catch { /* 看不懂也照样提醒 */ }
+  e.waitUntil(self.registration.showNotification(m.title || 'TS Homestay', { body: m.body || '', icon: 'icons/ts-192.png', tag: 'homestay-' + (m.hash || '#/'), renotify: true, vibrate: [200, 100, 200], data: { hash: m.hash || '#/' } }));
 });
 // 按了提醒通知：打开 app 并跳到那张订单
 self.addEventListener('notificationclick', (e) => {

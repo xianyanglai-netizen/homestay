@@ -2,7 +2,8 @@
 import { addDays } from './logic.js';
 
 // 要不要弹、提早多久：每台设备自己决定
-export const REMIND_DEFAULT = { remind: 'off', lead: '60' };
+// push：这台设备已经登记好，app 关掉也会由 Cloudflare 的小程序提醒（js/push.js）
+export const REMIND_DEFAULT = { remind: 'off', lead: '60', push: 'off' };
 /** 几点入住、几点退房：全家共用，存在民宿资料里。还没设过就用常见的时间 */
 export const homeTimes = (settings) => ({ inTime: settings?.inTime || '15:00', outTime: settings?.outTime || '12:00' });
 export const REMIND_DAYS = 7;

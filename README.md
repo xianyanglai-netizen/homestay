@@ -48,6 +48,20 @@
 - **Android**：用 Chrome 打开 → 右上角三个点 → 安装应用。
 - **Windows**：用 Edge 或 Chrome 打开 → 网址栏右边的安装图标。
 
+## 第 4 步：不开 app 也会弹通知（约 15 分钟，只做一次，可以不做）
+
+app 关掉以后自己不会动，所以要有一个小程序放在 Cloudflare，每 5 分钟看一次今天的订单，到时间就发通知。免费额度够用。
+
+1. **Firebase → Authentication → Users → Add user**：建一个「提醒专用」账号，密码长一点。
+2. **Firestore → members**：新增文件，Document ID 填那个电邮（全部小写），栏位 `name` 填 `提醒`。
+3. 到 <https://dash.cloudflare.com> 注册并登录 → **Workers** → 新建一个 Worker → 编辑代码，全部换成 `cloudflare/worker.js` 的内容 → Deploy。
+4. 那个 Worker 的 **Settings → Variables and Secrets**，加三个，类型都选 **Secret**：`FB_EMAIL`、`FB_PASSWORD`（第 1 步的账号）、`VAPID_KEY`（通知密钥，存在电脑的 `cloudflare-notify-key.txt`，**不要放上 GitHub**）。
+5. **Settings → Triggers → Cron Triggers**：加 `*/5 * * * *`。
+6. 每台设备：登录云端同步，再到 **设置 → 入住退房提醒** 打开。按「试一个通知」，关掉 app，10 分钟内会收到。
+
+通知只写时间和房间，不写客人名字，内容有加密。小程序只读资料，不会改。iPhone 要 iOS 16.4 或以上，并且先添加到主屏幕。
+密钥不见了就要重新做一把：公钥换进 `js/push.js` 和 `cloudflare/worker.js`，私钥换进 Cloudflare。
+
 ---
 
 ## 资料怎么保护
@@ -85,6 +99,8 @@ js/db.js            本机数据库 IndexedDB
 js/store.js         资料中心、回收站、存档
 js/sync.js          同步引擎
 js/cloud.js         和 Firebase 沟通；想换云端只改这里
+js/push.js          登记这台设备的通知地址
+cloudflare/worker.js 放在 Cloudflare 的小程序，到时间发通知
 js/i18n.js          全部中英文文字
 js/views/           每个画面
 js/vendor/          Preact 11.3.0 + htm、Firebase 13.5.0（已放在本地，不依赖外部网站）

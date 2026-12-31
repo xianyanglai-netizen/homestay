@@ -19,6 +19,7 @@ import { Settings, Cloud, Backup, Trash } from './views/settings.js';
 import { Remind, Bell, Messages } from './views/remind.js';
 import { ImportPage } from './views/import.js';
 import { useEnter } from './motion.js';
+import { turnOn, turnOff } from './push.js';
 import { REMIND_DEFAULT, homeTimes, dueNow, messages, notify, notifyState } from './reminders.js';
 
 const demo = globalThis.HOMESTAY_DEMO || new URLSearchParams(location.search).has('demo');
@@ -65,7 +66,7 @@ function App({ store, sync }) {
   const t = useMemo(() => translator(prefs.lang), [prefs.lang]);
   // 提醒：app 开着时每半分钟看一次。弹成功了才记下，同一件事一天只提醒一次
   useEffect(() => {
-    if (prefs.remind !== 'on') return;
+    if (prefs.remind !== 'on' || prefs.push === 'on') return; // 登记好的设备由小程序提醒，这里就不重复弹
     let busy = false;
     const f = makeFmt(prefs.lang, 'RM'), name = (id) => store.find(id)?.name || '';
     const look = async () => {
@@ -87,6 +88,17 @@ function App({ store, sync }) {
     document.addEventListener('visibilitychange', look);
     return () => { clearInterval(id); document.removeEventListener('visibilitychange', look); };
   }, [prefs, t]);
+  // 不开 app 也会弹：登录了云端、又打开了提醒的设备才登记；关掉提醒或退出登录就取消
+  const { email, phase } = sync.state;
+  useEffect(() => {
+    if (demo || (!email && phase !== 'signedOut')) return;
+    const want = !!email && prefs.remind === 'on' && notifyState() === 'granted';
+    if (!want && prefs.push !== 'on') return;
+    let gone = false;
+    (want ? turnOn(store, prefs) : turnOff(store, !!email).then(() => false))
+      .catch((e) => { console.error(e); return false; }).then((ok) => { const v = ok ? 'on' : 'off'; if (!gone && v !== prefs.push) app.setPref('push', v); });
+    return () => { gone = true; };
+  }, [email, phase === 'signedOut', prefs.remind, prefs.lead, prefs.lang]);
   const settings = store.find('settings-main') || {};
   const act = useMemo(() => actions(store), [store]);
   const s = sync.state;

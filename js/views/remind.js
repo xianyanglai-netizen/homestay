@@ -1,5 +1,6 @@
 import { html, useState } from '../vendor/preact.js';
 import { Icon, Btn, Field, Seg, Sheet } from '../ui.js';
+import { turnOn } from '../push.js';
 import { upcoming, notify, notifyState, REMIND_DAYS } from '../reminders.js';
 import { addDays, diffDays } from '../logic.js';
 
@@ -26,8 +27,7 @@ export function Messages({ app, list, fresh, drop, close }) {
     ${!list.length ? html`<p class="calm"><${Icon} n="check" /> ${t('noMessages')}</p>`
       : html`<ul class="lines">${list.map((m) => html`<li key=${m.key}><button type="button" class="line" onClick=${() => open(`booking/${m.b.id}`)}>
         <span class=${`way ${m.kind}`}><${Icon} n=${m.kind === 'in' ? 'enter' : 'leave'} s="22" /><b>${t(m.kind === 'in' ? 'checkInDay' : 'checkOutDay')}</b></span>
-        <span class="msg"><b class=${m.stage}>${when(m)}${fresh.includes(m.key) && html` <i class="newtag">${t('newTag')}</i>`}</b><small>${store.find(m.b.roomId)?.name} · ${store.find(m.b.guestId)?.name || t('noName')}</small></span></button></li>`)}</ul>`}
-    <${Btn} wide icon="gear" onClick=${() => open('settings/remind')}>${t('remindSettings')}<//><//>`;
+        <span class="msg"><b class=${m.stage}>${when(m)}${fresh.includes(m.key) && html` <i class="newtag">${t('newTag')}</i>`}</b><small>${store.find(m.b.roomId)?.name} · ${store.find(m.b.guestId)?.name || t('noName')}</small></span></button></li>`)}</ul>`}<//>`;
 }
 
 export function Remind({ app }) {
@@ -40,7 +40,8 @@ export function Remind({ app }) {
     setState(s);
     if (s === 'granted') { setPref('remind', 'on'); app.toast(t('remindOn')); }
   };
-  const test = async () => { try { await notify(t('remindTestTitle'), t('remindTestBody'), '#/settings/remind', () => {}); } catch (e) { console.error(e); app.toast(t('remindFail'), true); } };
+  const push = on && prefs.push === 'on';
+  const test = async () => { try { if (push && await turnOn(store, prefs, true)) return app.toast(t('pushTestSent')); await notify(t('remindTestTitle'), t('remindTestBody'), '#/settings/remind', () => {}); } catch (e) { console.error(e); app.toast(t('remindFail'), true); } };
   const time = (k, label) => html`<${Field} label=${label} hint=${f.clock(times[k])}>${(id) => html`<input id=${id} type="time" value=${times[k]} onChange=${(e) => e.target.value && e.target.value !== times[k] && app.run(() => store.save([{ type: 'settings', id: 'settings-main', data: { [k]: e.target.value } }]), t('saved'))} />`}<//>`;
   return html`<section><h2>${t('timesTitle')}</h2><div class="two">${time('inTime', t('inTime'))}${time('outTime', t('outTime'))}</div><p class="hint">${t('timesHint')}</p></section>
     <section class="form"><h2>${t('remindHere')}</h2><div class="field"><span class="lbl">${t('remindSwitch')}</span>
@@ -49,5 +50,6 @@ export function Remind({ app }) {
       <div class="field"><span class="lbl">${t('lead')}</span><${Seg} label=${t('lead')} value=${prefs.lead} onChange=${(v) => setPref('lead', v)}
         options=${[['0', t('lead0')], ['30', t('lead30')], ['60', t('lead60')], ['120', t('lead120')]]} /></div>
       ${on && html`<${Btn} wide icon="bell" onClick=${test}>${t('remindTest')}<//>`}</section>
-    <div class="note warn"><${Icon} n="warn" /><div><strong>${t('remindLimit')}</strong><p>${t('remindLimitText')}</p></div></div>`;
+    ${push ? html`<div class="note"><${Icon} n="check" /><div><strong>${t('pushOn')}</strong><p>${t('pushOnText')}</p></div></div>`
+      : html`<div class="note warn"><${Icon} n="warn" /><div><strong>${t('remindLimit')}</strong><p>${t(on || app.demo ? 'remindLimitText' : 'pushHow')}</p></div></div>`}`;
 }
