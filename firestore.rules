@@ -1,0 +1,27 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 每个登录账号只能看到、改动自己的那一份数据。
+    match /homes/{uid}/records/{recordId} {
+      function isOwner() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+      function isValid() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['type', 'data', 'updatedAt', 'createdAt', 'by', 'deleted', 'delBatch', 'syncedAt'])
+          && d.type in ['room', 'guest', 'booking', 'entry', 'holiday', 'settings']
+          && d.data is map
+          && d.updatedAt is int
+          && d.deleted is bool
+          && d.syncedAt == request.time;
+      }
+      allow read: if isOwner();
+      allow create: if isOwner() && isValid();
+      // 旧的改动不能盖掉新的改动
+      allow update: if isOwner() && isValid()
+        && request.resource.data.updatedAt >= resource.data.updatedAt;
+      // 永远不能真正删除；app 里的「删除」只是移到回收站
+      allow delete: if false;
+    }
+  }
+}
