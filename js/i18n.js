@@ -1,7 +1,7 @@
 // 全部文字都在这里：键: [中文, English]。{x} 会换成实际内容。
 // 英文单复数用 {n|night|nights} 的写法。
 export const TEXT = {
-  appName: ['民宿账本', 'Homestay Book'], mainNav: ['主要功能', 'Main menu'],
+  appName: ['TS Homestay', 'TS Homestay'], mainNav: ['主要功能', 'Main menu'],
   tab_today: ['今天', 'Today'], tab_rooms: ['房间', 'Rooms'], tab_guests: ['客人', 'Guests'], tab_money: ['账本', 'Money'], tab_settings: ['设置', 'Settings'],
   back: ['返回', 'Back'], close: ['关闭', 'Close'], save: ['保存', 'Save'], saved: ['已保存', 'Saved'], ok: ['知道了', 'OK'], no: ['不要', 'No, go back'],
   del: ['删除', 'Delete'], deleted: ['已移到回收站', 'Moved to Recently deleted'], delQ: ['删除「{x}」？', 'Delete “{x}”?'],
@@ -129,7 +129,7 @@ export const TEXT = {
   backupFile: ['备份文件', 'Backup file'], backupText: ['把全部资料存成一个文件，可以放到电脑、U 盘或 Google Drive。里面有客人电话，请不要乱传。', 'Saves everything to one file. Keep it on a computer, USB drive or Google Drive. It contains guest phone numbers, so keep it private.'], makeBackup: ['存一份备份', 'Save a backup'], fromFile: ['用备份文件还原', 'Restore from a file'], backupDone: ['备份文件已存好', 'Backup file saved'], fileBackup: ['民宿备份', 'homestay-backup'],
   autoSnaps: ['自动存档', 'Automatic copies'], autoSnapsText: ['每天第一次打开时，这台设备会自动留一份，保留最近 14 份。', 'This device keeps a copy the first time you open the app each day, for the last 14 copies.'], goBackTo: ['还原', 'Restore'], noSnaps: ['还没有存档', 'No copies yet'],
   restoreQ: ['还原到 {d}？', 'Restore to {d}?'], restoreText: ['备份里有 {n} 笔资料，会盖过现在的内容。备份之后新加的资料不会消失。还原前会先自动存一份现在的资料。', 'The backup has {n} {n|record|records}, which replace the current versions. Anything added since then is kept. A copy of the current data is saved first.'], restoreYes: ['还原', 'Restore'], restored: ['还原好了，改回了 {n} 笔', 'Restored. {n} {n|record|records} changed'],
-  e_notBackup: ['这不是民宿账本的备份文件', 'This is not a homestay backup file'], e_newerBackup: ['这个备份来自较新的版本，请先更新 app', 'This backup is from a newer version. Update the app first'], e_damagedBackup: ['这个备份文件已损坏，没有改动任何资料', 'This backup file is damaged. Nothing was changed'],
+  e_notBackup: ['这不是 TS Homestay 的备份文件', 'This is not a TS Homestay backup file'], e_newerBackup: ['这个备份来自较新的版本，请先更新 app', 'This backup is from a newer version. Update the app first'], e_damagedBackup: ['这个备份文件已损坏，没有改动任何资料', 'This backup file is damaged. Nothing was changed'],
   trashEmpty: ['回收站是空的', 'Nothing here'], trashText: ['删掉的资料会一直留在这里，不会自动清除。', 'Deleted records stay here. They are never removed automatically.'], deletedAt: ['{d} 删除', 'deleted {d}'], putBack: ['找回来', 'Put back'], putBackDone: ['已经找回来了', 'Put back'],
   ty_room: ['房间', 'Room'], ty_guest: ['客人', 'Guest'], ty_booking: ['订单', 'Booking'], ty_entry: ['账目', 'Money record'], ty_holiday: ['节日价', 'Holiday price'],
   demoTag: ['示例', 'Sample'], demoTitle: ['示例模式，资料不会保存', 'Sample data. Nothing is saved'], leaveDemo: ['开始用真的', 'Start for real'], newVersion: ['有新版本', 'A new version is ready'], updateNow: ['更新', 'Update'],

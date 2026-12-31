@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "民宿账本",
-  "short_name": "民宿账本",
+  "name": "TS Homestay",
+  "short_name": "TS Homestay",
   "description": "家用民宿管理：客房、客人、订单、记账",
   "lang": "zh-CN",
   "start_url": "./",

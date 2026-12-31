@@ -1,4 +1,4 @@
-# 民宿账本
+# TS Homestay 民宿管理
 
 自己家里用的民宿管理 app。一套程序，Windows、Android、iPhone 都能装，没有网络也能用。
 
